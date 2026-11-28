@@ -105,6 +105,54 @@ task run {
 Again, variables and the way they can be declared in `output` sections are more fully
 covered in the [Variables](/docs/start/language/variables/#declarations) section of the language guide.
 
+### Validating inputs and outputs
+
+**Requires WDL v1.4.**
+
+Starting in WDL v1.4, an `input` or `output` section can end with a `validation` block
+([spec link][spec-input-validation]). Each clause is a `Boolean` condition, a colon,
+and a `String` message, and clauses are separated by commas. The same blocks work in
+workflow `input` and `output` sections.
+
+```wdl
+version 1.4
+
+task count_reads {
+  input {
+    File fastq
+    Int min_reads = 1000
+
+    validation {
+      min_reads > 0: "min_reads must be positive, but it is ~{min_reads}",
+    }
+  }
+
+  command <<<
+    echo $(( $(wc -l < "~{fastq}") / 4 ))
+  >>>
+
+  output {
+    Int reads = read_int(stdout())
+
+    validation {
+      reads >= min_reads: "Expected at least ~{min_reads} reads, but found ~{reads}",
+    }
+  }
+}
+```
+
+* **Input validation** runs once its inputs have values, before the command or any
+  other part of the task runs. Its clauses may only refer to declarations in the same
+  `input` section. Every clause is checked, and every failure is reported together. A
+  failed input validation is not retried.
+* **Output validation** runs after all outputs have been computed and before any of
+  them are passed on. If a clause fails, the task fails and none of its outputs are
+  exposed. Because the command has already run, the failure is retried like any other
+  task failure, up to `max_retries`. Set the `retry_on_validation_failure` requirement
+  to `false` when a retry can't change the result.
+
+The `validation` block must come after every declaration in its section.
+
 ### The `requirements` section
 
 The `requirements` section ([spec link][spec-requirements]) allows you to specify
@@ -133,6 +181,31 @@ task run {
   }
 }
 ```
+
+WDL v1.4 adds two attributes related to retries. `preemptible_only: true` requires
+every attempt to run on a preemptible (spot) instance, which is cheaper but may be
+reclaimed before the task finishes. `retry_on_validation_failure: false` stops a task
+from retrying when its [output validation](#validating-inputs-and-outputs) fails. The
+related `preemptible` hint suggests how many preemptions to tolerate before moving to
+a regular instance:
+
+```wdl
+task run {
+  # ...
+
+  requirements {
+    container: "ubuntu:latest"
+    max_retries: 2
+  }
+
+  hints {
+    # Try up to three preemptible instances before falling back.
+    preemptible: 3
+  }
+}
+```
+
+A retry caused by preemption does not count against `max_retries`.
 
 Because this list is evolving relatively rapidly, we recommend that you go take a look
 at the currently supported attributes [in the specification
@@ -188,6 +261,7 @@ reserved for more niche use-cases, but users may refer to the spec to learn how 
 them when the need arises.
 
 [spec-tasks]: https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md#task-definition
+[spec-input-validation]: https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md#-input-validation
 [spec-task-inputs]: https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md#task-inputs
 [spec-task-outputs]: https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md#task-outputs
 [spec-requirements]:

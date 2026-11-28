@@ -1,6 +1,6 @@
 ---
 title: "File functions"
-description: "Standard library functions for file operations: basename, join_paths, glob, size, and I/O helpers."
+description: "Standard library functions for file operations: basename, join_paths, glob, list, exists, size, and I/O helpers."
 slug: /docs/stdlib/file/
 section: stdlib
 group: "Standard library"
@@ -36,6 +36,8 @@ headingAliases:
 - [`basename`](#basename)
 - [`join_paths`](#join-paths) `v1.2`
 - [`glob`](#glob)
+- [`list`](#list) `v1.4`
+- [`exists`](#exists) `v1.4`
 - [`size`](#size)
 - [`stdout`](#stdout)
 - [`stderr`](#stderr)
@@ -67,13 +69,14 @@ If the file name does not end with the specified suffix then it is ignored.
 **Signatures**
 
 ```wdl
+String basename(String, [String])
 String basename(File, [String])
 String basename(Directory, [String])
 ```
 
 **Parameters**
 
-1. **`File|Directory`**: Path of the file or directory to read. If the argument is a
+1. **`String|File|Directory`**: Path of the file or directory to read. If the argument is a
    `String`, it is assumed to be a local file path relative to the current working
    directory of the task.
 2. **`String`**: (Optional) Suffix to remove from the file name.
@@ -182,10 +185,101 @@ Array<File> paths = glob("*.py")
 # `paths` contains all files with the `.py` extension in the current directory.
 ```
 
+## `list`
+
+**Requires WDL v1.4.**
+
+Lists the contents of a directory. The `left` member of the returned `Pair` contains
+the files, and the `right` member contains the subdirectories. The input directory
+itself is not included.
+
+By default, only entries at the top level of the directory are returned. When recursive
+traversal is enabled, files and directories at any depth are returned. Entries in each
+array are sorted lexicographically by their path relative to the input directory, so
+the order is the same on every engine.
+
+The optional glob pattern is matched against each file's basename and does not filter
+directories. A pattern without a leading `.` does not match hidden files; with no
+pattern, all files are returned, including hidden ones.
+
+Symbolic links are included by default: links to files appear in `left`, and links to
+directories appear in `right`. A symbolic link to a directory is never traversed, even
+when recursive traversal is enabled. Broken symbolic links appear in `left`.
+
+**Signatures**
+
+```wdl
+Pair[Array[File], Array[Directory]] list(Directory, [Boolean, [Boolean, [String]]])
+```
+
+**Parameters**
+
+1. **`Directory`**: The directory to list.
+2. **`Boolean`**: (Optional) Whether to traverse subdirectories recursively. Defaults to
+   `false`.
+3. **`Boolean`**: (Optional) Whether to include symbolic links. Defaults to `true`.
+4. **`String`**: (Optional) A glob pattern to filter files by basename, such as
+   `"*.fastq.gz"`.
+
+To provide an optional argument, all preceding arguments must also be provided.
+
+**Returns**
+
+1. A `Pair` whose `left` member is an `Array[File]` of matching files and whose `right`
+   member is an `Array[Directory]` of subdirectories. Either array may be empty.
+
+**Example**
+
+```wdl
+Array[File] fastqs = list(run_dir, true, true, "*.fastq.gz").left
+# `fastqs` contains every `.fastq.gz` file in `run_dir` and its subdirectories.
+
+scatter (fastq in fastqs) {
+  call fastqc { fastq }
+}
+```
+
+## `exists`
+
+**Requires WDL v1.4.**
+
+Determines whether a path refers to an existing file or directory. Relative paths are
+resolved the same way as they are for `File` and `Directory` declarations in the same
+context, and symbolic links are followed to their targets.
+
+`exists` returns `false` only if the path does not exist. If the path exists but cannot
+be checked, for example because of a permission problem, an error is raised instead.
+The result describes the path only at the moment `exists` is evaluated.
+
+**Signatures**
+
+```wdl
+Boolean exists(String)
+```
+
+**Parameters**
+
+1. **`String`**: The path to check.
+
+**Returns**
+
+1. `true` if the path refers to an existing file or directory, otherwise `false`.
+
+**Example**
+
+```wdl
+output {
+  Array[String] warnings = if exists("warnings.txt") then read_lines("warnings.txt") else []
+}
+# `warnings` contains the lines of `warnings.txt`, or an empty array if the task did
+# not create it.
+```
+
 ## `size`
 
 Determines the size of a file, directory, or the sum total sizes of the
-files/directories contained within a compound value. The files may be optional values;
+files/directories contained within a compound value. A `String` is assumed to be a local
+file path relative to the task's working directory. Paths may be optional values;
 `None` values have a size of `0.0`. By default, the size is returned in bytes unless the
 optional second argument is specified with a unit
 
@@ -199,6 +293,7 @@ will always be large enough to handle any expected inputs without numerical over
 **Signatures**
 
 ```wdl
+Float size(String|String?, [String])
 Float size(File|File?, [String])
 Float size(Directory|Directory?, [String])
 Float size(X|X?, [String])
@@ -206,7 +301,7 @@ Float size(X|X?, [String])
 
 **Parameters**
 
-1. **`File|File?|Directory|Directory?|X|X?`**: A file, directory, or a compound value
+1. **`String|String?|File|File?|Directory|Directory?|X|X?`**: A path, file, directory, or a compound value
    containing files/directories, for which to determine the size.
 2. **`String`**: (Optional) The unit of storage; defaults to 'B'.
 
@@ -457,11 +552,13 @@ of values. Trailing end-of-line characters (`\r` and `\n`) are removed from each
 
 This function has three variants:
 
-1. `Array[Array[String]] read_tsv(File, [false])`: Returns each row of the table as an
+1. `Array[Array[String]] read_tsv(File)`: Returns each row of the table as an
    `Array[String]`. There is no requirement that the rows of the table are all the same
    length.
-2. `Array[Object] read_tsv(File, true)`: The second parameter must be `true` and
-   specifies that the TSV file contains a header line. Each row is returned as an
+2. `Array[Object] read_tsv(File, Boolean)`: The second parameter must evaluate to
+   `true`, specifying that the TSV file contains a header line; if it evaluates to
+   `false`, an error is raised. To read a file without a header as
+   `Array[Array[String]]`, omit the second parameter. Each row is returned as an
    `Object` with its keys determined by the header (the first line in the file) and its
    values as `String`s. All rows in the file must be the same length and the field names
    in the header row must be valid `Object` field names, or an error is raised.
@@ -482,14 +579,15 @@ implementation-imposed file size limits.
 
 ```wdl
 Array[Array[String]] read_tsv(File)
-Array[Object] read_tsv(File, true)
+Array[Object] read_tsv(File, Boolean)
 Array[Object] read_tsv(File, Boolean, Array[String])
 ```
 
 **Parameters**
 
 1. **`File`**: The TSV file to read.
-2. **`Boolean`**: (Optional) Whether to treat the file's first line as a header.
+2. **`Boolean`**: (Optional) Whether to treat the file's first line as a header. For
+   the two-parameter variant, this must evaluate to `true`.
 3. **`Array[String]`**: (Optional) An array of field names. If specified, then the
    second parameter is also required.
 
@@ -504,6 +602,20 @@ Array[Object] read_tsv(File, Boolean, Array[String])
 ```wdl
 Array[Object] objects = read_tsv("data.tsv", true)
 # `objects` holds an array of objects read in from `data.tsv`.
+```
+
+Starting in WDL v1.4, `String` values coerce to `Int`, `Float`, and `Boolean`, so the
+rows can be read directly into a struct with typed members whose names match the
+header:
+
+```wdl
+struct Sample {
+  String name
+  Int read_count
+  Boolean paired
+}
+
+Array[Sample] samples = read_tsv("samples.tsv", true)
 ```
 
 ## `write_tsv`

@@ -129,7 +129,7 @@ Private repositories need no extra setup. Engines must use your existing Git cre
 
 Modules are independent of WDL version. A module's files can be written in WDL 1.0 through 1.4, subject to the usual rule that a document can only import documents of the same major version and an equal or lower minor version. Only the symbolic import syntax itself requires `version 1.4`.
 
-The [module specification](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md) covers dependency resolution, the lockfile format, the content-hashing algorithm, and signing in full, along with the reasoning behind each design decision.
+The new [Modules](/docs/start/language/modules/) page in the language guide walks through creating and consuming a module. The [module specification](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md) covers dependency resolution, the lockfile format, the content-hashing algorithm, and signing in full, along with the reasoning behind each design decision.
 
 ## New ways to import
 
@@ -388,7 +388,7 @@ Thanks to [@adamnovak](https://github.com/adamnovak), [@peterhuene](https://gith
 
 ## Upgrading
 
-WDL 1.4 does not change the meaning of existing documents. A WDL 1.4 document can import 1.0 through 1.3 documents, so you can upgrade one file at a time. When you change a document's version to `1.4`, check for these:
+WDL 1.4 does not change the meaning of existing documents. A WDL 1.4 document can import 1.0 through 1.3 documents, so you can upgrade one file at a time. The [v1.4 upgrade guide](/docs/upgrading/v1-4/) walks through every change. When you change a document's version to `1.4`, check for these first:
 
 - `from` and `validation` are now reserved keywords. Rename any declaration, task, or workflow with either name.
 - `read_tsv(file, false)` is an error. Use `read_tsv(file)`.
