@@ -8,21 +8,21 @@ import {
 import { BLOG_ROUTE_DATA } from "../generated/blog-routes.generated";
 
 describe("blog content collection", () => {
-  it("loads exactly ten posts", () => {
-    expect(getPosts()).toHaveLength(10);
+  it("loads exactly eleven posts", () => {
+    expect(getPosts()).toHaveLength(11);
   });
 
-  it("orders WDL 1.2.1 first", () => {
-    expect(getPosts()[0]?.slug).toBe("announcing-wdl-1-2-1");
+  it("orders WDL 1.4.0 first", () => {
+    expect(getPosts()[0]?.slug).toBe("announcing-wdl-1-4-0");
   });
 
-  it("selects WDL 1.3.0 as the featured post", () => {
-    expect(getFeaturedPost()?.slug).toBe("announcing-wdl-1-3-0");
+  it("selects WDL 1.4.0 as the featured post", () => {
+    expect(getFeaturedPost()?.slug).toBe("announcing-wdl-1-4-0");
   });
 
   it("falls back to the newest post when none is featured", () => {
     const posts = getPosts().map((post) => ({ ...post, featured: false }));
-    expect(selectFeaturedPost(posts)?.slug).toBe("announcing-wdl-1-2-1");
+    expect(selectFeaturedPost(posts)?.slug).toBe("announcing-wdl-1-4-0");
   });
 
   it("returns undefined for an empty collection instead of throwing", () => {

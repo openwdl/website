@@ -1,6 +1,12 @@
 /** Generated from src/content/blog/*.md. Do not edit manually. */
 export const BLOG_ROUTE_DATA = [
   {
+    "slug": "announcing-wdl-1-4-0",
+    "title": "Announcing WDL 1.4.0",
+    "standfirst": "WDL 1.4 introduces modules for sharing versioned WDL code, adds input and output validation, and fills long-standing gaps in optionals, directories, and preemptible compute.",
+    "legacyPath": "/wdl/bioinformatics/workflows/announcing-wdl-1-4-0/"
+  },
+  {
     "slug": "announcing-wdl-1-2-1",
     "title": "Announcing WDL 1.2.1",
     "standfirst": "WDL 1.2.1 stabilizes the 1.2 line with clearer path behavior and corrected compliance tests.",
