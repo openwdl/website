@@ -322,7 +322,7 @@ output {
 
 ## Preemptible compute
 
-Cloud providers sell spare capacity at a large discount, on the condition that they can reclaim it at any time. Cromwell users have long used a `preemptible` runtime attribute for this, and Sprocket supports it too, but it was never part of the specification. WDL 1.4 standardizes it ([#728](https://github.com/openwdl/wdl/pull/728)).
+Cloud providers sell spare capacity at a large discount, on the condition that they can reclaim it at any time. Cromwell users have long used a `preemptible` runtime attribute for this, and Sprocket supports it too, but it was never part of the specification. WDL 1.4 standardizes it as a hint ([#728](https://github.com/openwdl/wdl/pull/728), [#811](https://github.com/openwdl/wdl/pull/811)).
 
 The `preemptible` hint suggests how many preemptions to tolerate before falling back to a regular instance:
 
@@ -334,9 +334,9 @@ hints {
 
 The important detail is how this interacts with `max_retries`. A preemption is not a failure of your command, so retries caused by preemption don't count against `max_retries`. With the hint above and `max_retries: 2`, an engine that honors the hint may try three preemptible instances, then move to a regular instance with both retries still available.
 
-The new `preemptible_only` requirement goes further: every attempt must run on preemptible capacity, and the task fails rather than fall back to a regular instance. It's for work where cost matters more than finishing quickly.
+Preemption is deliberately a hint and not a requirement. Local machines, HPC schedulers, and CI runners have no concept of preemption, and even cloud APIs such as GA4GH TES treat it as advisory. An engine that can't use preemptible capacity ignores the hint, so the same task runs everywhere.
 
-At runtime, `task.preemptible`, `task.preemptible_only`, and `task.retry_on_validation_failure` expose these settings, and `task.previous` records the previous attempt's `preemptible_only` and `retry_on_validation_failure` requirements ([#808](https://github.com/openwdl/wdl/pull/808)), so retry logic can take them into account.
+At runtime, `task.preemptible` exposes the hint's value, and `task.retry_on_validation_failure` and `task.previous.retry_on_validation_failure` expose the new validation retry setting for the current and previous attempts ([#808](https://github.com/openwdl/wdl/pull/808)), so retry logic can take them into account.
 
 ## Converting strings to numbers and booleans
 

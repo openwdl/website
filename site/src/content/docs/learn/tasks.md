@@ -182,12 +182,13 @@ task run {
 }
 ```
 
-WDL v1.4 adds two attributes related to retries. `preemptible_only: true` requires
-every attempt to run on a preemptible (spot) instance, which is cheaper but may be
-reclaimed before the task finishes. `retry_on_validation_failure: false` stops a task
-from retrying when its [output validation](#validating-inputs-and-outputs) fails. The
-related `preemptible` hint suggests how many preemptions to tolerate before moving to
-a regular instance:
+WDL v1.4 adds the `retry_on_validation_failure` attribute. Setting it to `false` stops
+a task from retrying when its [output validation](#validating-inputs-and-outputs)
+fails.
+
+WDL v1.4 also adds the `preemptible` hint. A preemptible (spot) instance is cheaper,
+but the cloud provider may reclaim it before the task finishes. The hint suggests how
+many preemptions to tolerate before moving the task to a regular instance:
 
 ```wdl
 task run {
@@ -205,7 +206,9 @@ task run {
 }
 ```
 
-A retry caused by preemption does not count against `max_retries`.
+A retry caused by preemption does not count against `max_retries`. Because
+`preemptible` is a hint, an engine without preemptible capacity, such as a local or HPC
+backend, ignores it and runs the task normally.
 
 Because this list is evolving relatively rapidly, we recommend that you go take a look
 at the currently supported attributes [in the specification
