@@ -4,65 +4,65 @@ title: "Announcing WDL 1.4.0"
 date: 2026-11-28T12:00:00-06:00
 authors: [clay-mcleod]
 genre: release
-standfirst: "WDL 1.4 introduces modules for sharing versioned WDL code, adds input and output validation, and fills long-standing gaps in optionals, directories, and preemptible compute."
+standfirst: "WDL 1.4 introduces modules for sharing versioned WDL code, adds input and output validation, and continues to smooth out everyday workflow development."
 featured: true
 version: 1.4.0
 specUrl: "https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md"
 legacyPath: "/wdl/bioinformatics/workflows/announcing-wdl-1-4-0/"
 ---
 
-When we announced [WDL 1.3](/blog/announcing-wdl-1-3-0/), we said there would be one more minor release before we turned our attention to WDL 2.0. That release is here: [WDL 1.4](https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md).
+When we released [WDL v1.3](/blog/announcing-wdl-1-3-0/) earlier this year, we said to expect one more minor release before we turned our attention to WDL 2.0. Today, we're happy to announce that release—[WDL v1.4](https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md).
 
-WDL 1.3 was about quality of life. WDL 1.4 takes on something bigger: how WDL code is shared. The headline feature is a **module system** that lets you depend on another team's tasks by version, pin them with a lockfile, and verify who published them. It closes [#226](https://github.com/openwdl/wdl/issues/226), "Versioned import statements," which has been open since 2018.
+If v1.3 was about quality of life, v1.4 is about something the community has wanted for a long time: a real way to share WDL code. The centerpiece of this release is a **module system** that lets you depend on someone else's tasks by version, pin exactly what you ran, and verify who published it. It resolves [#226](https://github.com/openwdl/wdl/issues/226), a request for versioned imports that has been open since 2018. As with v1.3, existing documents keep working unchanged.
 
-Alongside modules, WDL 1.4 adds `validation` blocks for checking inputs and outputs, a postfix `!` operator for unwrapping optional values, a `list` function for walking directories, an `exists` function, controls for preemptible compute, and support for several workflows in one document. It also settles a set of ambiguities that caused engines to disagree.
+We'll cover the main additions below: modules and the new import forms that come with them, multiple workflows per document, input and output validation, a `!` operator for unwrapping optional values, typed tables, directory listing, a `preemptible` hint, and a handful of smaller improvements.
 
-As with every minor release, existing documents keep working. You opt in by changing `version 1.3` to `version 1.4`. A few new reserved keywords come with that change; see [Upgrading](#upgrading) at the end.
+## Sharing Code
 
-## Sharing code with modules
+### Modules
 
-Today, reusing someone else's WDL usually means one of two things. You copy their file into your repository and maintain it by hand, or you import it by URL:
+In the v1.3 post, we built a small spell-casting workflow around an `Element` enum and a `cast` task. Suppose a fellow wizard likes our spells and wants to use them. Before WDL v1.4, they had two options, and neither was good. They could copy our file into their repository, where it would slowly drift from ours. Or they could import it by URL:
 
 ```wdl
-import "https://raw.githubusercontent.com/someone/tasks/main/samtools.wdl"
+import "https://raw.githubusercontent.com/wizards/spellbook/main/spells.wdl"
 ```
 
-Neither is great. Copies drift from upstream. A URL import has no version: if the file on `main` changes, your workflow changes with it, and there is no record of what you ran last week. There is also no way to tell whether the content was tampered with.
+A URL import has no version. If we change the file on `main`, their workflow changes with it, and nothing records which version they ran last week. Nothing tells them whether the file was tampered with, either.
 
-WDL 1.4 introduces **modules**, described in a new companion specification, [`modules/SPEC.md`](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md) ([#765](https://github.com/openwdl/wdl/pull/765)). A module is a directory with a `module.json` manifest and one or more `.wdl` files. That's the whole idea.
-
-### Publishing a module
-
-Let's package the spells from the WDL 1.3 post so other wizards can use them. The module needs a manifest and, by convention, an `index.wdl` entrypoint:
+WDL v1.4 introduces **modules**, defined in a new companion specification, [`modules/SPEC.md`](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md), and implemented in [#765](https://github.com/openwdl/wdl/pull/765). A module is simply a directory with a `module.json` manifest and one or more WDL files. Here's our spellbook as a module:
 
 ```
 spellbook/
-  module.json
-  index.wdl
+├── module.json
+└── index.wdl
 ```
 
 ```json
 {
   "name": "spellbook",
   "license": "MIT",
-  "description": "Common spells, packaged for reuse"
+  "description": "Spells for the discerning wizard"
 }
 ```
+
+The `index.wdl` file is the module's *entrypoint*—what consumers get when they import the module by name. Ours holds a pared-down version of the spells from the v1.3 post, where each element's value is the power of its spell:
 
 ```wdl
 version 1.4
 
-enum Element {
-  Fire,
-  Ice,
-  Lightning
+# Each element's value is the base power of its spell.
+enum Element[Int] {
+  Fire = 10,
+  Ice = 8,
+  Lightning = 12
 }
 
 task cast {
   input {
     Element element
-    Int power
   }
+
+  Int power = value(element)
 
   command <<<
     echo "Casting ~{element} with power ~{power}!" >&2
@@ -75,13 +75,9 @@ task cast {
 }
 ```
 
-To publish version 1.0.0, push the module to a Git repository and tag a commit `v1.0.0`. There is no registry, no upload step, and no account to create. A module's version *is* its Git tag, following the convention [Go modules](https://go.dev/doc/modules/managing-source) use. A repository can hold several modules in subdirectories, each versioned with a path-prefixed tag such as `csvkit/v1.2.0`.
+To publish version 1.0.0, we push the module to a Git repository and tag a commit `v1.0.0`. That's it—there's no registry, no upload step, and no account to create. As with [Go modules](https://go.dev/doc/modules/managing-source), a module's version *is* its Git tag.
 
-The manifest can also record the upstream tools a module wraps, with their versions, licenses, and identifiers such as DOIs or [bio.tools](https://bio.tools) IDs. That metadata is there for provenance and license tracking.
-
-### Using a module
-
-A consumer declares the dependency in its own `module.json`. The key, `spellbook` here, is the name *you* choose for the dependency; it does not need to match anything upstream, which means there is no global namespace to squat on.
+Our fellow wizard declares the dependency in their own `module.json`. The key, `spellbook`, is whatever name *they* want to use for it. It doesn't need to match anything on our side, so there's no global namespace for anyone to squat on.
 
 ```json
 {
@@ -89,14 +85,14 @@ A consumer declares the dependency in its own `module.json`. The key, `spellbook
   "license": "MIT",
   "dependencies": {
     "spellbook": {
-      "git": "https://git.example.com/wizards/spellbook",
+      "git": "https://github.com/wizards/spellbook",
       "version": "^1.0.0"
     }
   }
 }
 ```
 
-Then it imports the dependency with an unquoted, **symbolic** path:
+Then they import it with an unquoted, *symbolic* path:
 
 ```wdl
 version 1.4
@@ -106,10 +102,9 @@ import { cast, Element } from spellbook
 workflow spellcaster {
   input {
     Element element
-    Int power = 10
   }
 
-  call cast { element, power }
+  call cast { element }
 
   output {
     Float damage = cast.damage
@@ -117,293 +112,400 @@ workflow spellcaster {
 }
 ```
 
-`import spellbook` resolves to the module's entrypoint. `import spellbook/some/file` reaches any other file in the module by its path. Version requirements use familiar semver syntax: `^1.0.0` accepts any compatible 1.x release, `~1.2.0` accepts patch releases only, and `=1.2.0` pins one version. When semver isn't the right fit, a dependency can instead select a `tag`, a `branch`, or a `commit`, or point at a local directory with `path`.
+The `^1.0.0` requirement accepts any compatible 1.x release, so they pick up our fixes without picking up breaking changes. When their engine resolves the dependency, it writes a `module-lock.json` file that records the exact commit it chose and a checksum of its contents. If they commit the lockfile, every later run uses exactly the same spells. Moving our tag won't change what they run, because the lockfile pins the commit rather than the tag—and if someone tampers with a cached copy, the checksum won't match and the engine will refuse to run.
 
-### Reproducible and verifiable
+Modules can also be signed. Engines follow *trust on first use*: the first time they see a signed module, they record the signer's key in the lockfile, and if a later version is signed by a different key (or suddenly isn't signed at all), they refuse to continue until you explicitly accept the change. Private repositories need no extra setup, because engines use your existing Git credentials.
 
-When an engine resolves dependencies, it writes a `module-lock.json` file. The lockfile records the exact commit each dependency resolved to and a SHA-256 checksum of its content. Commit the lockfile, and every later run uses the same code. If a tag is moved or a cached copy is altered, the checksum no longer matches and the engine refuses to run.
+> **Compatibility note**
+>
+> Modules are independent of WDL version: the files inside a module can use any WDL 1.x version, subject to the usual import rules. Only the symbolic import syntax itself requires `version 1.4`, so a module written entirely in earlier versions can't import dependencies of its own—it can only be a leaf in a dependency tree.
 
-Authors can also sign a module with an Ed25519 key, which produces a `module.sig` file. Engines use *trust on first use*: the first time they see a signed module, they record the signer's key in the lockfile. If a later version is signed by a different key, or suddenly isn't signed at all, the engine stops and asks you to confirm before going further. That protects you against the most common attack, a repository that is compromised after you started depending on it.
+The new [Modules](/docs/start/language/modules/) page in the language guide walks through version selectors, multi-module repositories, and signing in more detail, and the [specification](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md) explains the reasoning behind each design decision.
 
-Private repositories need no extra setup. Engines must use your existing Git credentials, so if `git clone` works, module resolution works.
+### New Import Forms
 
-Modules are independent of WDL version. A module's files can be written in WDL 1.0 through 1.4, subject to the usual rule that a document can only import documents of the same major version and an equal or lower minor version. Only the symbolic import syntax itself requires `version 1.4`.
-
-The new [Modules](/docs/start/language/modules/) page in the language guide walks through creating and consuming a module. The [module specification](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md) covers dependency resolution, the lockfile format, the content-hashing algorithm, and signing in full, along with the reasoning behind each design decision.
-
-## New ways to import
-
-Modules came with two new forms of the `import` statement. They work with quoted file paths and URLs as well as symbolic module paths, so you can use them without adopting modules at all.
-
-The existing form still puts tasks and workflows behind a namespace:
+You may have noticed that our fellow wizard's import looked different from what you're used to. Until now, WDL had a single form of import, which placed tasks and workflows behind a namespace—`spellbook.cast`, in our case. Modules arrived with two new forms that bring names directly into scope instead:
 
 ```wdl
-import "spells.wdl"                  # call spells.cast
-import "spells.wdl" as magic         # call magic.cast
+# Bring every task, workflow, struct, and enum into scope.
+import * from spellbook
+
+# Bring only the listed names into scope, optionally renaming them.
+import { cast as cast_spell, Element } from spellbook
 ```
 
-The two new forms bring names directly into scope, with no namespace:
+These forms work with ordinary quoted paths and URLs too, so you can start using them today without adopting modules at all. Names imported this way also become part of the importing document, which lets a module's entrypoint gather tasks from several files into one surface.
 
-```wdl
-import * from "spells.wdl"                       # every task, workflow, struct, and enum
-import { cast, Element } from "spells.wdl"       # only the names you list
-import { cast as cast_spell } from "spells.wdl"  # renamed locally
-```
+### Multiple Workflows in a Document
 
-Names brought in with `import *` or `import { ... }` become part of the importing document, so anyone who imports *that* document sees them too. This is how a module's `index.wdl` curates its public surface: it can re-export tasks from several sibling files. If two imports bring in the same name for different things, it's an error, and you resolve it by renaming one of them with `as`.
+Before WDL v1.4, each document could contain at most one workflow. That forced closely related workflows into separate files for no real reason. As implemented in [#798](https://github.com/openwdl/wdl/pull/798), a document can now contain any number of workflows, and workflows in the same document can call each other by name.
 
-To support these forms, `from` is now a reserved keyword in WDL 1.4 documents.
-
-## Several workflows in one document
-
-Until now, a WDL document could contain at most one workflow. That forced related entry points into separate files for no real reason. WDL 1.4 lifts the restriction ([#798](https://github.com/openwdl/wdl/pull/798)):
+Our fellow wizard's tower might reasonably offer both a single cast and a duel between two casters:
 
 ```wdl
 version 1.4
 
-workflow align {
+import { cast, Element } from spellbook
+
+workflow spellcaster {
   input {
-    File fastq
+    Element element
   }
 
-  call bwa_mem { fastq }
+  call cast { element }
 
   output {
-    File bam = bwa_mem.bam
+    Float damage = cast.damage
   }
 }
 
-workflow align_and_call {
+workflow duel {
   input {
-    File fastq
+    Element challenger
+    Element defender
   }
 
-  call align { fastq }
-  call call_variants { bam = align.bam }
+  call spellcaster as challenger_turn { element = challenger }
+  call spellcaster as defender_turn { element = defender }
 
   output {
-    File vcf = call_variants.vcf
+    String winner = if challenger_turn.damage > defender_turn.damage
+      then "challenger"
+      else "defender"
   }
 }
 ```
 
-Workflows in the same document call each other by name, as `align_and_call` does here. When a document offers more than one workflow, you tell the engine which one to run; Sprocket, for example, uses `sprocket run main.wdl --target align_and_call`. Recursive workflow calls are still not allowed, so a workflow is still a directed acyclic graph.
+When a document contains more than one workflow, you tell the engine which one to run:
 
-## Input and output validation
+```bash
+$ sprocket run duel.wdl --target duel challenger=Fire defender=Ice
+# {
+#   "duel.winner": "challenger"
+# }
+```
 
-Most production workflows have assumptions about their inputs: a count must be positive, a list must not be empty, a threshold must be between 0 and 1. Until now, checking those meant either trusting the caller or spending a task, and often a container and a scheduler slot, on a few comparisons. [@patmagee](https://github.com/patmagee) described the problem in [#657](https://github.com/openwdl/wdl/issues/657), and WDL 1.4 adopts that proposal nearly as written ([#778](https://github.com/openwdl/wdl/pull/778)).
+## Catching Mistakes Early
 
-An `input` or `output` section can now end with a `validation` block. Each clause is a condition, a colon, and a message:
+### Input and Output Validation
+
+Let's give our casters some experience. A caster's level, between 1 and 20, scales the damage of every spell. But what happens when someone asks for a level 99 caster? Before WDL v1.4, you had two choices: trust the caller, or spend a task—often a container and a slot on a cluster—checking a few numbers. As [@patmagee](https://github.com/patmagee) described in [#657](https://github.com/openwdl/wdl/issues/657), neither is a great answer for something that should fail fast.
+
+WDL v1.4 adds `validation` blocks to `input` and `output` sections in [#778](https://github.com/openwdl/wdl/pull/778). Each clause is a condition, followed by a message to show when the condition is false:
 
 ```wdl
 version 1.4
 
-workflow qc {
+enum Element[Int] {
+  Fire = 10,
+  Ice = 8,
+  Lightning = 12
+}
+
+workflow spellcaster {
   input {
-    Array[File] fastqs
-    Int min_reads = 1000
-    Float max_error_rate = 0.01
+    Element element
+    Int level = 1
+    Int targets = 1
 
     validation {
-      length(fastqs) > 0: "At least one FASTQ file is required",
-      min_reads > 0: "min_reads must be positive, but it is ~{min_reads}",
-      max_error_rate > 0 && max_error_rate < 1: "max_error_rate must be between 0 and 1, but it is ~{max_error_rate}",
+      level >= 1 && level <= 20: "Caster level must be between 1 and 20, but it is ~{level}",
+      targets >= 1: "A spell needs at least one target, but `targets` is ~{targets}",
     }
   }
 
-  scatter (fastq in fastqs) {
-    call count_reads { fastq, min_reads }
-  }
+  call cast { element, level }
 
   output {
-    Array[Int] reads = count_reads.reads
+    Float damage = cast.damage * targets
   }
 }
 
-task count_reads {
+task cast {
   input {
-    File fastq
-    Int min_reads
+    Element element
+    Int level
   }
 
+  Int max_damage = value(element) * level
+
   command <<<
-    echo $(( $(wc -l < "~{fastq}") / 4 ))
+    echo "Casting ~{element} at level ~{level}!" >&2
+    awk "BEGIN { printf \"%.2f\", rand() * ~{max_damage} }"
   >>>
 
   output {
-    Int reads = read_int(stdout())
+    Float damage = read_float(stdout())
 
     validation {
-      reads >= min_reads: "Expected at least ~{min_reads} reads in ~{basename(fastq)}, but found ~{reads}",
+      damage >= 0 && damage <= max_damage: "Damage ~{damage} is outside of [0, ~{max_damage}]",
     }
   }
 }
 ```
 
-**Input validation** runs as soon as its inputs have values and before anything else in the task or workflow starts. The engine checks every clause and reports every failure, so a user who got three inputs wrong hears about all three at once. A failed input validation is not retried, because running the same inputs again won't change the answer. To keep the workflow graph acyclic, input validation can only refer to declarations in its own `input` section.
+Input validation runs as soon as the inputs have values, before anything else in the workflow starts. The engine checks every clause and reports every failure, so a user who got two inputs wrong hears about both at once:
 
-**Output validation** runs after all outputs are computed and before any of them are passed on. If a clause fails, the task or workflow fails and its outputs are never exposed. Above, a sample with too few reads fails at the task boundary instead of producing a misleading result downstream.
-
-Because a task's output validation runs after its command, a failure there is retried like any other task failure, up to `max_retries`. When a retry can't help, for example because the output depends only on the inputs, turn it off with the new `retry_on_validation_failure` requirement:
-
-```wdl
-requirements {
-  max_retries: 3
-  retry_on_validation_failure: false
-}
+```bash
+$ sprocket run validation.wdl --target spellcaster element=Fire level=99 targets=0
+# error: input validation failed for workflow `spellcaster`:
+#   - Caster level must be between 1 and 20, but it is 99
+#   - A spell needs at least one target, but `targets` is 0
 ```
 
-`validation` is a reserved keyword in WDL 1.4 documents.
+Output validation runs after a task or workflow computes its outputs, but before any of them are passed along. Above, a `cast` that somehow produced an impossible amount of damage would fail at the task boundary instead of quietly corrupting everything downstream.
 
-## Unwrapping optionals with `!`
+The two kinds of validation also differ in how they handle retries. Retrying with the same inputs can never fix a failed input validation, so it is never retried. A failed output validation happens after the command has run, though, so it's retried like any other task failure, up to `max_retries`. When a retry can't help, you can turn that off with the new `retry_on_validation_failure: false` requirement.
 
-The 1.3 post ended its `else if` example with this:
+### Unwrapping Optionals with `!`
+
+Let's step back to the `String` version of the spellcaster from the v1.3 post, before enums made the check unnecessary. It ended like this:
 
 ```wdl
 call cast {
+  # Now that we know they're defined, `select_first` won't fail.
   words = select_first([incantation]),
   strength = select_first([power])
 }
 ```
 
-`select_first([x])` is the standard way to say "I know `x` is defined; give me the value." It works, but it reads like a workaround. [@jdidion](https://github.com/jdidion) proposed a dedicated operator in [#551](https://github.com/openwdl/wdl/issues/551), and WDL 1.4 adds one ([#777](https://github.com/openwdl/wdl/pull/777)). The postfix `!` turns a `T?` into a `T`, and raises an error if the value is `None`:
-
-```wdl
-call cast {
-  words = incantation!,
-  strength = power!
-}
-```
-
-`x!` means exactly the same as `select_first([x])`. It binds tighter than any other operator and chains with member access and indexing, so `sample.metrics!.coverage` unwraps `metrics` before reading `coverage`. Because `!=` is always the inequality operator, put a space before any operator that starts with `=`: write `x! == y`, not `x!==y`.
-
-## Working with directories
-
-WDL 1.2 introduced the `Directory` type, but you couldn't do much with one inside WDL itself. Getting a list of the files in a directory meant running a task to call `find` or `ls`. People have asked for a better way since 2019 ([#319](https://github.com/openwdl/wdl/issues/319), [#474](https://github.com/openwdl/wdl/issues/474)).
-
-### The `list` function
-
-The new `list` function returns a directory's contents as a `Pair`, files on the left and subdirectories on the right ([#800](https://github.com/openwdl/wdl/pull/800)). Thanks to [@markjschreiber](https://github.com/markjschreiber) for driving this one. Optional arguments turn on recursive traversal, control whether symbolic links are included, and filter files by a glob on their basename:
+`select_first([x])` is how WDL has always spelled "I know `x` is defined; give me the value." It works, but it reads like a workaround—because it is one. As requested by [@jdidion](https://github.com/jdidion) in [#551](https://github.com/openwdl/wdl/issues/551) (originally spelled `x?`), WDL v1.4 adds a postfix `!` operator in [#777](https://github.com/openwdl/wdl/pull/777) that does exactly that. `x!` turns a value of type `T?` into a `T`, and fails if the value is `None`:
 
 ```wdl
 version 1.4
 
-workflow fastqc_all {
+workflow spellcaster {
+  input {
+    String element  # "Fire", "Ice", or "Lightning"
+  }
+
+  if (element == "Fire") {
+    String incantation = "fireball"
+    Int power = 10
+  } else if (element == "Ice") {
+    String incantation = "frost nova"
+    Int power = 8
+  } else if (element == "Lightning") {
+    String incantation = "lightning bolt"
+    Int power = 12
+  }
+
+  call cast {
+    # `!` unwraps each optional, failing loudly if the element
+    # didn't match any of the branches above.
+    words = incantation!,
+    strength = power!
+  }
+
+  output {
+    Float damage = cast.damage
+  }
+}
+
+task cast {
+  input {
+    String words
+    Int strength
+  }
+
+  command <<<
+    echo "Casting '~{words}' with power ~{strength}!" >&2
+    awk "BEGIN { printf \"%.2f\", rand() * ~{strength} }"
+  >>>
+
+  output {
+    Float damage = read_float(stdout())
+  }
+}
+```
+
+And if someone passes an element that none of the branches handle, the error points right at the problem:
+
+```bash
+$ sprocket run unwrap.wdl --target spellcaster element=Water
+# error: cannot unwrap a `None` value
+#    ┌─ unwrap.wdl:22:13
+#    │
+# 22 │     words = incantation!,
+#    │             ^^^^^^^^^^^ this evaluated to `None`
+```
+
+The `!` operator binds more tightly than any prefix or binary operator, so `-x!` means `-(x!)`, and it chains with member access, so `caster.familiar!.name` unwraps `familiar` before reading its `name`. One small gotcha: `!=` is always the inequality operator, so write `x! == y` with a space rather than `x!==y`.
+
+## Language Ergonomics
+
+### Reading Typed Tables
+
+Our spellbook keeps growing, and at some point it makes more sense to keep the spells in a table than in WDL source:
+
+```
+incantation	power
+fireball	10
+frost nova	8
+lightning bolt	12
+```
+
+You might expect to read that table straight into a `Spell` struct. Before WDL v1.4, you couldn't: `read_tsv` returns strings, and a `String` couldn't become the `Int` that `power` declares. WDL v1.4 makes `String` convert to `Int`, `Float`, and `Boolean` wherever one is expected in [#797](https://github.com/openwdl/wdl/pull/797), so now you can:
+
+```wdl
+version 1.4
+
+struct Spell {
+  String incantation
+  Int power
+}
+
+workflow read_spellbook {
+  input {
+    File spells_tsv
+  }
+
+  output {
+    # Each `power` is a `String` in the file, and it's converted to an
+    # `Int` because that's the type `Spell` declares for it.
+    Array[Spell] spells = read_tsv(spells_tsv, true)
+  }
+}
+```
+
+```bash
+$ sprocket run tsv.wdl --target read_spellbook spells_tsv=spells.tsv
+# {
+#   "read_spellbook.spells": [
+#     { "incantation": "fireball", "power": 10 },
+#     { "incantation": "frost nova", "power": 8 },
+#     { "incantation": "lightning bolt", "power": 12 }
+#   ]
+# }
+```
+
+The conversion ignores surrounding whitespace and accepts the same numeric forms as WDL literals, with an optional sign, and `true` or `false` in any case. A value that doesn't parse—say, a `power` of `eleventy`—is an error when the workflow runs, not when it's checked. WDL already makes that tradeoff when converting a `String` to a `File`, and we think it's the right call here, too:
+
+```bash
+$ sprocket run tsv.wdl --target read_spellbook spells_tsv=bad.tsv
+# error: ... failed to coerce struct member `power`: cannot coerce
+# type `String` to type `Int`: `eleventy` is not a valid integer
+```
+
+### Working with Directories
+
+WDL v1.2 introduced the `Directory` type, but there wasn't much you could do with one inside WDL itself. For example, scattering over the files in a directory meant first running a task to call `find` and parse its output. People have been asking for something better since 2019 ([#319](https://github.com/openwdl/wdl/issues/319), [#474](https://github.com/openwdl/wdl/issues/474)).
+
+Thanks to [@markjschreiber](https://github.com/markjschreiber), WDL v1.4 adds a `list` function in [#800](https://github.com/openwdl/wdl/pull/800). It returns a `Pair` of the files and subdirectories in a directory, optionally recursing and filtering by a glob. And, as requested by [@a-frantz](https://github.com/a-frantz) in [#692](https://github.com/openwdl/wdl/issues/692), an `exists` function in [#780](https://github.com/openwdl/wdl/pull/780) checks whether a path exists—handy for tools that only write some files some of the time. Wizards don't sequence many genomes, so let's switch to a more down-to-earth example:
+
+```wdl
+version 1.4
+
+workflow qc_run {
   input {
     Directory run_dir
   }
 
-  # Recursive, include symlinks, only `.fastq.gz` files.
+  # Recursively list every `.fastq.gz` file, including symbolic links.
   Array[File] fastqs = list(run_dir, true, true, "*.fastq.gz").left
 
   scatter (fastq in fastqs) {
-    call fastqc { fastq }
+    call check_fastq { fastq }
   }
 
   output {
-    Array[File] reports = fastqc.report
+    Array[Array[String]] warnings = check_fastq.warnings
+  }
+}
+
+task check_fastq {
+  input {
+    File fastq
+  }
+
+  command <<<
+    # A stand-in for a real QC tool, which only writes
+    # `warnings.txt` when it has something to say.
+    if [ ! -s "~{fastq}" ]; then
+      echo "~{basename(fastq)} is empty" > warnings.txt
+    fi
+  >>>
+
+  output {
+    Array[String] warnings = if exists("warnings.txt") then read_lines("warnings.txt") else []
   }
 }
 ```
 
-Results are sorted by path, so the scatter order is the same on every engine.
+`list` sorts its results by path, so the scatter happens in the same order on every engine.
 
-### The `exists` function
+## Resilient Workflows
 
-The other half of the problem was checking for a path that might not be there. [@a-frantz](https://github.com/a-frantz) asked for this in [#692](https://github.com/openwdl/wdl/issues/692). The new `exists` function returns `true` if a path refers to an existing file or directory, and `false` if it doesn't ([#780](https://github.com/openwdl/wdl/pull/780)). It's most useful in task outputs, for tools that only write some files under some conditions:
+### Preemptible Compute
 
-```wdl
-output {
-  Array[String] warnings = if exists("warnings.txt") then read_lines("warnings.txt") else []
-}
-```
+Cloud providers sell spare capacity at a steep discount, on the condition that they can take it back at any time. Cromwell users have long used a `preemptible` runtime attribute to take advantage of this, but it was never part of the specification. WDL v1.4 standardizes it in [#728](https://github.com/openwdl/wdl/pull/728) (and keeps it a hint in [#811](https://github.com/openwdl/wdl/pull/811)).
 
-`exists` returns `false` only when the path is absent. If the path exists but can't be read, for example because of a permission problem, it raises an error rather than hiding the problem.
-
-## Preemptible compute
-
-Cloud providers sell spare capacity at a large discount, on the condition that they can reclaim it at any time. Cromwell users have long used a `preemptible` runtime attribute for this, and Sprocket supports it too, but it was never part of the specification. WDL 1.4 standardizes it as a hint ([#728](https://github.com/openwdl/wdl/pull/728), [#811](https://github.com/openwdl/wdl/pull/811)).
-
-The `preemptible` hint suggests how many preemptions to tolerate before falling back to a regular instance:
-
-```wdl
-hints {
-  preemptible: 3
-}
-```
-
-The important detail is how this interacts with `max_retries`. A preemption is not a failure of your command, so retries caused by preemption don't count against `max_retries`. With the hint above and `max_retries: 2`, an engine that honors the hint may try three preemptible instances, then move to a regular instance with both retries still available.
-
-Preemption is deliberately a hint and not a requirement. Local machines, HPC schedulers, and CI runners have no concept of preemption, and even cloud APIs such as GA4GH TES treat it as advisory. An engine that can't use preemptible capacity ignores the hint, so the same task runs everywhere.
-
-At runtime, `task.preemptible` exposes the hint's value, and `task.retry_on_validation_failure` and `task.previous.retry_on_validation_failure` expose the new validation retry setting for the current and previous attempts ([#808](https://github.com/openwdl/wdl/pull/808)), so retry logic can take them into account.
-
-## Converting strings to numbers and booleans
-
-WDL 1.4 makes `String` coerce to `Int`, `Float`, and `Boolean` everywhere ([#797](https://github.com/openwdl/wdl/pull/797)). The conversion ignores surrounding whitespace, accepts the same forms as the corresponding literals, and fails at runtime if the string isn't a valid value.
-
-The case that motivated this is tabular data. `read_tsv` returns strings, so before this change, reading a TSV into a struct with typed fields didn't work. Now it does:
+Here's the prime-counting task from the v1.3 post, updated to try preemptible instances first:
 
 ```wdl
 version 1.4
 
-struct Sample {
-  String name
-  Int read_count
-  Float gc_content
-  Boolean paired
-}
-
-task load_samples {
+task count_primes {
   input {
-    File samples_tsv
+    Int max_number
   }
 
   command <<<
-    cat "~{samples_tsv}"
+    awk 'BEGIN {
+      count = 0
+      for (n = 2; n <= ~{max_number}; n++) {
+        is_prime = 1
+        for (i = 2; i * i <= n; i++) {
+          if (n % i == 0) { is_prime = 0; break }
+        }
+        if (is_prime) count++
+      }
+      print count
+    }'
   >>>
 
+  requirements {
+    cpu: 2
+    memory: "4 GB"
+    max_retries: 2
+  }
+
+  hints {
+    preemptible: 3
+  }
+
   output {
-    # The header row supplies the field names, and each value
-    # is converted to the type its struct member declares.
-    Array[Sample] samples = read_tsv(stdout(), true)
+    Int prime_count = read_int(stdout())
   }
 }
 ```
 
-The tradeoff is that a malformed value is caught when it is converted, not by static analysis. WDL already accepts that for `String` to `File` conversions, and we think it's the right call here too.
+The interesting part is how `preemptible` interacts with `max_retries`. A preemption isn't a failure of your command, so retries caused by preemption don't count against `max_retries`. An engine that honors this hint will tolerate up to three preemptions, then move the task to a regular instance—with both of its retries still available for real failures.
 
-## Clarifications
+We deliberately made this a hint: local machines, HPC schedulers, and CI runners have no concept of preemption, so an engine that can't use preemptible capacity ignores it, and the same task runs everywhere.
 
-Like WDL 1.3, this release resolves places where the specification was unclear and engines behaved differently. Several of these clarifications have also been applied to the earlier specification versions they affect.
+## Stability
 
-- **Workflow file paths have one context** ([#788](https://github.com/openwdl/wdl/pull/788)). Every workflow run has a single logical file system. A path in a workflow expression means the same file whether the engine evaluates it at the top level, inside a `scatter`, or on a different machine. An engine must provide access to that file or fail; it must not quietly read whatever happens to be at that path locally.
-- **Task outputs stay together** ([#796](https://github.com/openwdl/wdl/pull/796)). If a task writes `sample.bam` and `sample.bam.bai` to the same directory, they must stay in the same directory when the engine moves them to storage. Tools that expect an index next to its data file now behave predictably.
-- **`read_tsv` has static return types** ([#787](https://github.com/openwdl/wdl/pull/787)). The one-argument form returns `Array[Array[String]]`, and the two- and three-argument forms return `Array[Object]`. Because the return type can no longer depend on a runtime value, `read_tsv(file, false)` is now an error; drop the second argument instead.
-- **Unlisted coercions are errors** ([#809](https://github.com/openwdl/wdl/pull/809)). A coercion is valid only if the specification allows it. Engines must reject anything else, during static analysis where possible.
-- **Numeric literals are defined precisely** ([#791](https://github.com/openwdl/wdl/pull/791)). The specification now lists the accepted forms, including `0x`, `0o`, and `0b` prefixes, and rules out a legacy octal form such as `0755`.
-- **Smaller fixes:** `%` truncates toward zero and fails on a zero divisor ([#789](https://github.com/openwdl/wdl/pull/789)); `basename` and `size` have explicit `String` overloads ([#790](https://github.com/openwdl/wdl/pull/790)); inputs with defaults keep their declared types when omitted ([#792](https://github.com/openwdl/wdl/pull/792)); reserved keywords can be used as `Object` member names ([#793](https://github.com/openwdl/wdl/pull/793)); and `env` and `after` are listed as reserved keywords ([#764](https://github.com/openwdl/wdl/pull/764), [#766](https://github.com/openwdl/wdl/pull/766)).
+As with v1.3, this release also includes clarifications that make WDL's behavior more predictable across execution engines:
 
-Thanks to [@adamnovak](https://github.com/adamnovak), [@peterhuene](https://github.com/peterhuene), and everyone else who reported these problems and fixed the specification's examples.
+- **Workflow file paths**: A path in a workflow expression refers to the same file whether it's evaluated at the top level, inside a `scatter`, or on a different machine altogether ([#788](https://github.com/openwdl/wdl/pull/788)).
 
-## Upgrading
+- **Output colocation**: If a task writes `sample.bam` and `sample.bam.bai` to the same directory, they stay together when the engine moves them to storage, so tools that expect an index next to its data keep working ([#796](https://github.com/openwdl/wdl/pull/796)).
 
-WDL 1.4 does not change the meaning of existing documents. A WDL 1.4 document can import 1.0 through 1.3 documents, so you can upgrade one file at a time. The [v1.4 upgrade guide](/docs/upgrading/v1-4/) walks through every change. When you change a document's version to `1.4`, check for these first:
+- **`read_tsv` return types**: The one-argument form of `read_tsv` returns `Array[Array[String]]`, and the two- and three-argument forms return `Array[Object]`. Because the return type can't depend on a runtime value, `read_tsv(file, false)` is now an error—drop the second argument instead ([#787](https://github.com/openwdl/wdl/pull/787)).
 
-- `from` and `validation` are now reserved keywords. Rename any declaration, task, or workflow with either name.
-- `read_tsv(file, false)` is an error. Use `read_tsv(file)`.
-- A coercion your engine used to accept but the specification doesn't list may now be rejected.
+- **Coercions**: A conversion between types is valid only if the specification allows it, and engines must reject anything else ([#809](https://github.com/openwdl/wdl/pull/809)).
 
-## Try it
+These join a handful of smaller fixes, such as precisely defined numeric literals ([#791](https://github.com/openwdl/wdl/pull/791)) and the behavior of `%` with negative numbers ([#789](https://github.com/openwdl/wdl/pull/789)). Thanks to [@adamnovak](https://github.com/adamnovak), [@peterhuene](https://github.com/peterhuene), and everyone else who reported these issues.
 
-WDL 1.4 is new, and engines are still catching up. The conformance badges at the top of the [specification README](https://github.com/openwdl/wdl/blob/wdl-1.4/README.md) show how each engine is doing against the 1.4 test suite. Sprocket is furthest along: it already supports multiple workflows per document, the new import forms, and modules through the experimental `sprocket dev module` commands, with the remaining features landing on its main branch now. You can find installation instructions at [sprocket.bio](https://sprocket.bio/installation.html).
+> **Compatibility note**
+>
+> WDL v1.4 reserves the `from` and `validation` keywords. If a document uses either one as a name, rename it before changing its version to `1.4`. The [v1.4 upgrade guide](/docs/upgrading/v1-4/) covers this and everything else to check when upgrading.
 
-The full list of changes is in the [changelog](https://github.com/openwdl/wdl/blob/wdl-1.4/CHANGELOG.md).
+## Looking Forward
 
-## Looking forward
+That's the last planned minor release of WDL 1.x. Next, we turn our attention to [WDL 2.0](https://github.com/openwdl/wdl/blob/wdl-2.0/SPEC.md), where we can finally make the breaking changes that a minor release can't.
 
-That's the last planned minor release of WDL 1.x. Next, we turn to [WDL 2.0](https://github.com/openwdl/wdl/blob/wdl-2.0/SPEC.md), where we can make the breaking changes that a minor version can't, including removing features already marked as deprecated.
+Modules also open a door that we're excited to walk through. With a standard way to version, lock, and sign WDL code, the community can start building shared libraries of well-tested tasks, instead of every lab maintaining its own copy of the same `samtools` wrapper. If you publish a module, we'd love to hear about it.
 
-Modules also open a door we're excited about. With a standard way to version, lock, and sign WDL code, the community can start building shared libraries of well-tested tasks instead of every lab maintaining its own copy of the same samtools wrapper. If you publish a module, tell us about it.
-
-If you have ideas, run into problems, or want to follow along, join the [OpenWDL Slack](https://openwdl.slack.com) or open an issue on the [specification repository](https://github.com/openwdl/wdl).
+If you want to try these features today, every example in this post runs on Sprocket's main branch—you can learn how to install Sprocket at [sprocket.bio](https://sprocket.bio/installation.html). To check how other execution engines are progressing on v1.4, see the conformance status at the top of the [README](https://github.com/openwdl/wdl/blob/wdl-1.4/README.md). If you have ideas, run into issues, or just want to follow along with development, join the [OpenWDL Slack](https://openwdl.slack.com) or open an issue on the [specification repository](https://github.com/openwdl/wdl).
