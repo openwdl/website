@@ -16,7 +16,7 @@ describe("BlogPage", () => {
       "The OpenWDL blog",
     );
     expect(screen.getByRole("heading", { level: 2, name: "Featured" })).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 3, name: "Announcing WDL 1.3.0" }))
+    expect(screen.getAllByRole("heading", { level: 3, name: "Announcing WDL 1.4.0" }))
       .toHaveLength(2);
   });
 
@@ -25,20 +25,20 @@ describe("BlogPage", () => {
 
     const register = screen.getByRole("list", { name: "All posts" });
     const entryHeadings = within(register).getAllByRole("heading", { level: 3 });
-    expect(entryHeadings).toHaveLength(10);
+    expect(entryHeadings).toHaveLength(11);
     // The register is the complete record, so the promoted post appears here
     // too — not only in the featured card above it.
-    expect(entryHeadings.map((h) => h.textContent)).toContain("Announcing WDL 1.3.0");
+    expect(entryHeadings.map((h) => h.textContent)).toContain("Announcing WDL 1.4.0");
   });
 
   it("renders the featured entry and the complete register", () => {
     renderPage();
 
-    expect(screen.getAllByRole("article")).toHaveLength(11);
-    expect(screen.getByRole("list", { name: "All posts" }).children).toHaveLength(10);
+    expect(screen.getAllByRole("article")).toHaveLength(12);
+    expect(screen.getByRole("list", { name: "All posts" }).children).toHaveLength(11);
     expect(screen.getAllByText("Clay McLeod").length).toBeGreaterThan(1);
     expect(screen.getByRole("link", { name: "Read the post" }))
-      .toHaveAttribute("href", "/blog/announcing-wdl-1-3-0/");
+      .toHaveAttribute("href", "/blog/announcing-wdl-1-4-0/");
   });
 
   it("preserves author order for WDL 1.2.0: Venkat Malladi then John Didion", () => {

@@ -23,10 +23,10 @@ async function readFunctions(name: string): Promise<StdlibFunction[]> {
 describe("standard-library parser", () => {
   it("parses the real library with expected groups and edge cases", async () => {
     const groups = await Promise.all(files.map(readFunctions));
-    expect(groups.flat()).toHaveLength(55);
+    expect(groups.flat()).toHaveLength(57);
     expect(Object.fromEntries(files.map((name, index) => [name, groups[index].length]))).toEqual({
       array: 10,
-      file: 22,
+      file: 24,
       map: 6,
       numeric: 5,
       string: 4,
@@ -34,7 +34,7 @@ describe("standard-library parser", () => {
       enum: 1,
       other: 2,
     });
-    expect(groups[1].find((fn) => fn.name === "size")?.signatures).toHaveLength(3);
+    expect(groups[1].find((fn) => fn.name === "size")?.signatures).toHaveLength(4);
     expect(groups[6].find((fn) => fn.name === "value")?.signatures).toEqual([]);
     expect(groups.flat().every((fn) => fn.example.length > 0)).toBe(true);
 
@@ -50,6 +50,8 @@ describe("standard-library parser", () => {
       find: "v1.2",
       matches: "v1.2",
       split: "v1.3",
+      list: "v1.4",
+      exists: "v1.4",
     });
     expect(groups.flat().filter((fn) => fn.version).every((fn) => fn.description.length > 0)).toBe(true)
 

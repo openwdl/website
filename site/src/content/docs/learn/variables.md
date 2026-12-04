@@ -73,6 +73,16 @@ variables can take. The specification defines the following primitive types:
 * A `File` represents a file (or file-like object)
 * A `Directory` represents a (possibly nested) directory of files.
 
+Starting in WDL v1.4, a `String` can be assigned to an `Int`, `Float`, or `Boolean`
+declaration. Surrounding whitespace is ignored, and a string that isn't a valid value
+of the target type causes an error when the workflow runs.
+
+```wdl
+Int count = " 42 "        # 42
+Float ratio = "0.5"       # 0.5
+Boolean paired = "TRUE"   # true (case-insensitive)
+```
+
 ### Optional types
 
 Types that have a `?` postfix quantifier are declared as **optional types** ([spec
@@ -81,6 +91,28 @@ link][spec-optional-types]), meaning that they can also take the special value o
 or you only produce some output if a particular operation mode is turned on. There are
 many facilities to interact with an inspect optional types, such as the [`defined`] and
 [`select_first`] standard library functions.
+
+Starting in WDL v1.4, the postfix `!` operator unwraps an optional value: `x!` turns a
+`T?` into a `T`, and raises an error if `x` is `None`. It means the same as
+`select_first([x])`.
+
+```wdl
+version 1.4
+
+workflow run {
+  input {
+    Int? threads
+  }
+
+  if (defined(threads)) {
+    # Inside this block, `threads` is known to be defined.
+    Int doubled = threads! * 2
+  }
+}
+```
+
+Because `!=` is always the inequality operator, put a space between `!` and a following
+`=`: write `x! == y`, not `x!==y`.
 
 ### Compound types
 

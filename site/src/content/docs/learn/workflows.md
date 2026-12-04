@@ -26,7 +26,9 @@ Workflows contain multiple sections that are common with `task`s, including the 
 section, the `output` section, and the `meta` and `parameter_meta` sections. The
 description of these sections are identical with `task`s and, for brevity, we will not
 cover these again in this section of the guide. If you need a refresher, we recommend
-you read the relevant sections in the [Tasks](/docs/start/language/tasks/) section.
+you read the relevant sections in the [Tasks](/docs/start/language/tasks/) section. This
+includes [validation](/docs/start/language/tasks/#validating-inputs-and-outputs) blocks
+in WDL v1.4, which work the same way in workflow `input` and `output` sections.
 
 [spec-workflows]:
     https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md#workflow-definition
@@ -65,6 +67,49 @@ workflow run {
   call stepA as stepA_again {}
 }
 ```
+
+### Multiple workflows in one document
+
+**Requires WDL v1.4.**
+
+Before WDL v1.4, a document could contain at most one workflow. Starting in WDL v1.4, a
+document may contain any number of workflows, and workflows in the same document can
+call each other by name.
+
+```wdl
+version 1.4
+
+workflow clean {
+  input {
+    File raw_csv
+  }
+
+  call dedupe { csv = raw_csv }
+
+  output {
+    File cleaned = dedupe.deduped
+  }
+}
+
+workflow clean_and_report {
+  input {
+    File raw_csv
+  }
+
+  # `clean` is defined in this document, so it is called by name.
+  call clean { raw_csv }
+  call summarize { csv = clean.cleaned }
+
+  output {
+    File report = summarize.report
+  }
+}
+```
+
+When the document you run offers more than one workflow, you tell your engine which
+one to run; for example, Sprocket uses `sprocket run main.wdl --target clean_and_report`.
+The workflow you run is the _top-level_ workflow, and any workflow it calls is a
+_subworkflow_. A workflow cannot call itself, directly or through other workflows.
 
 ### Non-sequentialism
 
