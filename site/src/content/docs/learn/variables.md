@@ -73,9 +73,9 @@ variables can take. The specification defines the following primitive types:
 * A `File` represents a file (or file-like object)
 * A `Directory` represents a (possibly nested) directory of files.
 
-Starting in WDL v1.4, a `String` can be assigned to an `Int`, `Float`, or `Boolean`
-declaration. Surrounding whitespace is ignored, and a string that isn't a valid value
-of the target type causes an error when the workflow runs.
+Starting in WDL v1.4, a `String` coerces to `Int`, `Float`, or `Boolean` wherever
+those types are expected. Coercion ignores surrounding whitespace and raises a runtime
+error if the string fails to parse.
 
 ```wdl
 Int count = " 42 "        # 42
@@ -92,8 +92,8 @@ or you only produce some output if a particular operation mode is turned on. The
 many facilities to interact with an inspect optional types, such as the [`defined`] and
 [`select_first`] standard library functions.
 
-Starting in WDL v1.4, the postfix `!` operator unwraps an optional value: `x!` turns a
-`T?` into a `T`, and raises an error if `x` is `None`. It means the same as
+Starting in WDL v1.4, the postfix `!` operator unwraps an optional value: `x!`
+converts `T?` to `T` and raises an error if `x` is `None`, matching
 `select_first([x])`.
 
 ```wdl
@@ -111,8 +111,8 @@ workflow run {
 }
 ```
 
-Because `!=` is always the inequality operator, put a space between `!` and a following
-`=`: write `x! == y`, not `x!==y`.
+Separate `!` from a following `=`: `!=` is always inequality, so write `x! == y`, not
+`x!==y`.
 
 ### Compound types
 

@@ -49,56 +49,54 @@ import "http://example.com/lib/stdlib.wdl"
 
 **Requires WDL v1.4.**
 
-The import forms above keep tasks and workflows behind a namespace (`foo.my_task`).
-Starting in WDL v1.4, two more forms bring names straight into the current document's
-scope with no namespace:
+Standard imports keep tasks and workflows behind a namespace (`foo.my_task`). Two
+additional forms in WDL v1.4 bring names straight into the current scope with no
+namespace:
 
 ```wdl
 version 1.4
 
-# Every task, workflow, struct, and enum from `qc.wdl`.
-import * from "qc.wdl"
+# Every task, workflow, struct, and enum from `cleaning.wdl`.
+import * from "cleaning.wdl"
 
-# Only `fastqc` and `multiqc`, with `multiqc` renamed to `summarize`.
-import { fastqc, multiqc as summarize } from "qc.wdl"
+# Only `dedupe` and `normalize`, with `normalize` renamed to `standardize`.
+import { dedupe, normalize as standardize } from "cleaning.wdl"
 
 workflow run {
-  call fastqc { }
-  call summarize { }
+  call dedupe { }
+  call standardize { }
 }
 ```
 
-A trailing comma is allowed after the last listed name. Neither form accepts a
-trailing `as` or `alias` clause; rename individual names inside the braces instead.
+A trailing comma is permitted after the last listed name. Neither form accepts a
+trailing `as` or `alias` clause; rename individual items inside the braces instead.
 
-Names brought in this way become part of the importing document. If another document
-imports yours, it sees them exactly as if you had defined them yourself. This lets one
-file gather tasks from several others and present them together. By contrast, the
-namespace created by `import "foo.wdl"` belongs only to the document that wrote it,
-so its tasks and workflows are not passed along to further importers.
+Names imported this way become part of the importing document, so downstream
+importers see them as if you defined them there. That makes it easy for one file to
+gather and re-export tasks from several others. By contrast, a namespaced import
+(`import "foo.wdl"`) stays local to the file that wrote it and is not re-exported.
 
-Two names that collide are an error, unless both refer to the same definition in the
-same file. Resolve a real collision by renaming one of the names with `as`, or by
-listing fewer names.
+Name collisions are an error unless both names refer to the same definition in the
+same file. Resolve real collisions by renaming with `as` or importing fewer names.
 
 ### Importing modules
 
 **Requires WDL v1.4.**
 
-Every import form also accepts an unquoted **symbolic path** in place of a quoted file
-path or URL. A symbolic path names a dependency declared in your `module.json`, and
-optionally a file within it:
+Any import form can use an unquoted **symbolic path** instead of a quoted file path or
+URL. A symbolic path references a dependency declared in `module.json`, optionally
+followed by a file path inside that module:
 
 ```wdl
 version 1.4
 
-import samtools
-import { sort, index } from samtools
-import samtools/stats as samtools_stats
+import csvkit
+import { sort, join } from csvkit
+import csvkit/stats as csv_stats
 ```
 
-See [Modules](/docs/start/language/modules/) for how to declare dependencies, how
-versions are resolved, and how lockfiles keep runs reproducible.
+See [Modules](/docs/start/language/modules/) for declaring dependencies, resolving
+versions, and pinning commits with lockfiles.
 
 [spec-import-statements]:
     https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md#import-statements

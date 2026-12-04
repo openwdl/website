@@ -109,49 +109,50 @@ covered in the [Variables](/docs/start/language/variables/#declarations) section
 
 **Requires WDL v1.4.**
 
-Starting in WDL v1.4, an `input` or `output` section can end with a `validation` block
-([spec link][spec-input-validation]). Each clause is a `Boolean` condition, a colon,
-and a `String` message, and clauses are separated by commas. The same blocks work in
-workflow `input` and `output` sections.
+An `input` or `output` section can end with a `validation` block
+([spec link][spec-input-validation]). Each comma-separated clause pairs a `Boolean`
+condition with a `String` message after a colon. Workflow `input` and `output`
+sections support the same syntax.
 
 ```wdl
 version 1.4
 
-task count_reads {
+task count_rows {
   input {
-    File fastq
-    Int min_reads = 1000
+    File csv
+    Int min_rows = 100
 
     validation {
-      min_reads > 0: "min_reads must be positive, but it is ~{min_reads}",
+      min_rows > 0: "min_rows must be positive, but it is ~{min_rows}",
     }
   }
 
   command <<<
-    echo $(( $(wc -l < "~{fastq}") / 4 ))
+    # Count the data rows, not counting the header.
+    echo $(( $(wc -l < "~{csv}") - 1 ))
   >>>
 
   output {
-    Int reads = read_int(stdout())
+    Int rows = read_int(stdout())
 
     validation {
-      reads >= min_reads: "Expected at least ~{min_reads} reads, but found ~{reads}",
+      rows >= min_rows: "Expected at least ~{min_rows} rows, but found ~{rows}",
     }
   }
 }
 ```
 
-* **Input validation** runs once its inputs have values, before the command or any
-  other part of the task runs. Its clauses may only refer to declarations in the same
-  `input` section. Every clause is checked, and every failure is reported together. A
-  failed input validation is not retried.
-* **Output validation** runs after all outputs have been computed and before any of
-  them are passed on. If a clause fails, the task fails and none of its outputs are
-  exposed. Because the command has already run, the failure is retried like any other
-  task failure, up to `max_retries`. Set the `retry_on_validation_failure` requirement
-  to `false` when a retry can't change the result.
+* **Input validation** runs as soon as input declarations resolve, before the command
+  or any other part of the task runs. Clauses can reference only declarations in the
+  same `input` section. The engine evaluates every clause, reports all failures
+  together, and never retries a failed input validation.
+* **Output validation** runs after outputs are computed and before they pass
+  downstream. If any clause fails, the task fails and exposes no outputs. Because the
+  command has already executed, output validation failures retry up to `max_retries`
+  like other task failures. Set `retry_on_validation_failure: false` in `requirements`
+  when retrying cannot fix the result.
 
-The `validation` block must come after every declaration in its section.
+Place `validation` after every declaration in its section.
 
 ### The `requirements` section
 
@@ -182,13 +183,12 @@ task run {
 }
 ```
 
-WDL v1.4 adds the `retry_on_validation_failure` attribute. Setting it to `false` stops
-a task from retrying when its [output validation](#validating-inputs-and-outputs)
-fails.
+WDL v1.4 adds `retry_on_validation_failure`. Set it to `false` to prevent retries when
+[output validation](#validating-inputs-and-outputs) fails.
 
-WDL v1.4 also adds the `preemptible` hint. A preemptible (spot) instance is cheaper,
-but the cloud provider may reclaim it before the task finishes. The hint suggests how
-many preemptions to tolerate before moving the task to a regular instance:
+WDL v1.4 also adds the `preemptible` hint. Preemptible (spot) instances cost less, but
+a cloud provider may reclaim them before a task finishes. The hint tells capable
+engines how many preemptions to tolerate before moving the task to a regular instance:
 
 ```wdl
 task run {
@@ -206,9 +206,9 @@ task run {
 }
 ```
 
-A retry caused by preemption does not count against `max_retries`. Because
-`preemptible` is a hint, an engine without preemptible capacity, such as a local or HPC
-backend, ignores it and runs the task normally.
+Preemption retries do not count against `max_retries`. Because `preemptible` is a
+hint, engines without preemptible capacity—such as local or HPC backends—ignore it and
+run the task normally.
 
 Because this list is evolving relatively rapidly, we recommend that you go take a look
 at the currently supported attributes [in the specification

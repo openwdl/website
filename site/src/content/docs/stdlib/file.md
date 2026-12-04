@@ -189,22 +189,20 @@ Array<File> paths = glob("*.py")
 
 **Requires WDL v1.4.**
 
-Lists the contents of a directory. The `left` member of the returned `Pair` contains
-the files, and the `right` member contains the subdirectories. The input directory
-itself is not included.
+Lists the files and subdirectories inside a `Directory`, excluding the directory itself.
+The returned `Pair` puts files in `left` and subdirectories in `right`.
 
-By default, only entries at the top level of the directory are returned. When recursive
-traversal is enabled, files and directories at any depth are returned. Entries in each
-array are sorted lexicographically by their path relative to the input directory, so
-the order is the same on every engine.
+By default, `list` returns only top-level entries. Enable recursion to return entries
+at any depth. Both arrays are sorted lexicographically by path relative to the input
+directory so every engine produces the same order.
 
-The optional glob pattern is matched against each file's basename and does not filter
-directories. A pattern without a leading `.` does not match hidden files; with no
-pattern, all files are returned, including hidden ones.
+The optional glob pattern matches each file's basename and does not filter
+directories. A pattern without a leading `.` skips hidden files; omitting the pattern
+returns all files, including hidden ones.
 
-Symbolic links are included by default: links to files appear in `left`, and links to
-directories appear in `right`. A symbolic link to a directory is never traversed, even
-when recursive traversal is enabled. Broken symbolic links appear in `left`.
+Symbolic links are included by default: links to files go in `left`, links to
+directories go in `right`, and broken links go in `left`. Symbolic links to
+directories are never traversed, even when recursion is enabled.
 
 **Signatures**
 
@@ -214,28 +212,27 @@ Pair[Array[File], Array[Directory]] list(Directory, [Boolean, [Boolean, [String]
 
 **Parameters**
 
-1. **`Directory`**: The directory to list.
-2. **`Boolean`**: (Optional) Whether to traverse subdirectories recursively. Defaults to
-   `false`.
-3. **`Boolean`**: (Optional) Whether to include symbolic links. Defaults to `true`.
-4. **`String`**: (Optional) A glob pattern to filter files by basename, such as
-   `"*.fastq.gz"`.
+1. **`Directory`**: Directory to list.
+2. **`Boolean`**: (Optional) Traverse subdirectories recursively. Defaults to `false`.
+3. **`Boolean`**: (Optional) Include symbolic links. Defaults to `true`.
+4. **`String`**: (Optional) Glob pattern to filter files by basename, such as
+   `"*.csv"`.
 
-To provide an optional argument, all preceding arguments must also be provided.
+To pass an optional argument, provide every preceding argument as well.
 
 **Returns**
 
-1. A `Pair` whose `left` member is an `Array[File]` of matching files and whose `right`
-   member is an `Array[Directory]` of subdirectories. Either array may be empty.
+1. A `Pair` with matching files in `left` (`Array[File]`) and subdirectories in
+   `right` (`Array[Directory]`). Either array may be empty.
 
 **Example**
 
 ```wdl
-Array[File] fastqs = list(run_dir, true, true, "*.fastq.gz").left
-# `fastqs` contains every `.fastq.gz` file in `run_dir` and its subdirectories.
+Array[File] csvs = list(data_dir, true, true, "*.csv").left
+# `csvs` contains every `.csv` file in `data_dir` and its subdirectories.
 
-scatter (fastq in fastqs) {
-  call fastqc { fastq }
+scatter (csv in csvs) {
+  call profile { csv }
 }
 ```
 
@@ -243,13 +240,13 @@ scatter (fastq in fastqs) {
 
 **Requires WDL v1.4.**
 
-Determines whether a path refers to an existing file or directory. Relative paths are
-resolved the same way as they are for `File` and `Directory` declarations in the same
-context, and symbolic links are followed to their targets.
+Checks whether a path refers to an existing file or directory. Relative paths resolve
+the same way as `File` and `Directory` declarations in the same context, and symbolic
+links are followed to their targets.
 
-`exists` returns `false` only if the path does not exist. If the path exists but cannot
-be checked, for example because of a permission problem, an error is raised instead.
-The result describes the path only at the moment `exists` is evaluated.
+`exists` returns `false` only when the path does not exist; if the path cannot be
+checked (for example, due to permissions), an error is raised instead. The result
+reflects the filesystem at evaluation time.
 
 **Signatures**
 
@@ -259,11 +256,11 @@ Boolean exists(String)
 
 **Parameters**
 
-1. **`String`**: The path to check.
+1. **`String`**: Path to check.
 
 **Returns**
 
-1. `true` if the path refers to an existing file or directory, otherwise `false`.
+1. `true` if the path refers to an existing file or directory; `false` otherwise.
 
 **Example**
 
@@ -271,8 +268,8 @@ Boolean exists(String)
 output {
   Array[String] warnings = if exists("warnings.txt") then read_lines("warnings.txt") else []
 }
-# `warnings` contains the lines of `warnings.txt`, or an empty array if the task did
-# not create it.
+# `warnings` holds the lines of `warnings.txt`, or an empty array if the task did not
+# create it.
 ```
 
 ## `size`
@@ -602,20 +599,17 @@ Array[Object] read_tsv(File, Boolean, Array[String])
 ```wdl
 Array[Object] objects = read_tsv("data.tsv", true)
 # `objects` holds an array of objects read in from `data.tsv`.
-```
 
-Starting in WDL v1.4, `String` values coerce to `Int`, `Float`, and `Boolean`, so the
-rows can be read directly into a struct with typed members whose names match the
-header:
-
-```wdl
-struct Sample {
+# Starting in WDL v1.4, `String` values coerce to `Int`, `Float`, and
+# `Boolean`, so rows can be read directly into a typed struct whose
+# field names match the header:
+struct Customer {
   String name
-  Int read_count
-  Boolean paired
+  Int orders
+  Boolean active
 }
 
-Array[Sample] samples = read_tsv("samples.tsv", true)
+Array[Customer] customers = read_tsv("customers.tsv", true)
 ```
 
 ## `write_tsv`

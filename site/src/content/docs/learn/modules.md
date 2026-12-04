@@ -15,49 +15,47 @@ legacy: []
 
 A **module** ([spec link][spec-modules]) is a directory of WDL files with a
 `module.json` manifest at its root. Modules let you depend on another project's tasks
-and workflows by version, pin the exact code you ran, and verify who published it.
-They are defined in a companion to the language specification, the [WDL module
-specification][spec-modules].
+and workflows by version, pin exact commits, and verify who published them. They are
+defined in the [WDL module specification][spec-modules].
 
-The most important bits to understand are:
+Key concepts:
 
-* A module's version is a Git tag. Publishing a version means tagging a commit; there
-  is no registry and no upload step.
-* You declare dependencies in your own `module.json` and import them with unquoted,
-  symbolic paths such as `import samtools`.
-* A `module-lock.json` lockfile records the exact commit and a content checksum for
-  every dependency, so later runs use the same code.
-* Symbolic imports require `version 1.4`, but a module's files can use any `1.x`
-  version.
+* A module's version is a Git tag. Tagging a commit publishes a release; there is no
+  registry or upload step.
+* Declare dependencies in `module.json` and import them with unquoted symbolic paths
+  such as `import csvkit`.
+* `module-lock.json` pins each Git dependency to an exact commit and SHA-256 content
+  checksum so later runs use the same code.
+* Symbolic imports require `version 1.4`, while files inside a module can use any
+  `1.x` version.
 
 ### Layout
 
-A module needs only a manifest and one or more `.wdl` files. By convention, the file a
-consumer reaches with a plain `import <name>` is `index.wdl`, called the module's
-**entrypoint**.
+A module needs a `module.json` manifest and at least one `.wdl` file. By default,
+`import <name>` resolves to `index.wdl`, the module's **entrypoint**.
 
 ```
-spellbook/
+csvkit/
   module.json
   index.wdl
-  utils/
-    format.wdl
+  stats/
+    summary.wdl
 ```
 
-Subdirectories are ordinary folders; only the module root contains a `module.json`. A
-repository can hold a single module at its root, or several modules in separate
+Only the module root contains `module.json`; subdirectories hold additional WDL files.
+A repository can host one module at its root or several modules in separate
 subdirectories.
 
 ### The manifest
 
-The `module.json` manifest describes the module and lists its dependencies. Only `name`
-and `license` are required.
+`module.json` describes the module and declares its dependencies. Only `name` and
+`license` are required.
 
 ```json
 {
-  "name": "spellbook",
+  "name": "csvkit",
   "license": "MIT",
-  "description": "Common spells, packaged for reuse",
+  "description": "Reusable tasks for cleaning and summarizing CSV files",
   "tools": [
     {
       "name": "awk",
@@ -69,49 +67,48 @@ and `license` are required.
 }
 ```
 
-* `name` is a display name for tooling. It plays no part in dependency resolution.
-* `license` is an [SPDX license expression](https://spdx.org/licenses/), such as
-  `"MIT"` or `"MIT OR Apache-2.0"`.
-* `tools` records the upstream software the module wraps, for provenance and license
-  tracking. Entries can carry identifiers such as DOIs or bio.tools IDs in an `ids`
+* `name`: display name for tooling; it does not affect dependency resolution.
+* `license`: an [SPDX license expression](https://spdx.org/licenses/), such as `"MIT"`
+  or `"MIT OR Apache-2.0"`.
+* `tools`: upstream software the module wraps, for provenance and license tracking.
+  Entries can include external identifiers (such as DOIs or bio.tools IDs) in an `ids`
   array.
-* `entrypoint` (optional) overrides the default `index.wdl`.
-* `exclude` (optional) lists gitignore-style patterns for files that are not part of
-  the module, such as local test harnesses.
+* `entrypoint` (optional): overrides the default `index.wdl`.
+* `exclude` (optional): gitignore-style patterns for files omitted from module
+  validation, hashing, signing, and imports, such as local test harnesses.
 
-The manifest has no `version` field. A module's versions come from its Git tags.
+`module.json` has no `version` field because versions come from Git tags.
 
 ### Publishing a version
 
-To publish version 1.2.0 of a module at the root of a repository, tag a commit
-`v1.2.0` and push the tag. In a repository with several modules, prefix the tag with
-the module's path, such as `csvkit/v1.2.0` for a module in the `csvkit/` directory.
+For a module at the root of a repository, tag a commit `v1.2.0` and push the tag. In a
+multi-module repository, prefix the tag with the module's subdirectory path, such as
+`csvkit/v1.2.0`.
 
-Because consumers resolve versions with [semantic versioning](https://semver.org), the
-version number is a promise. Tag a new major version when you change a task's inputs,
-outputs, or behavior in a way that breaks existing callers. Adding a required input is
-a breaking change; adding an optional input with a default is not, so prefer optional
-inputs where a sensible default exists.
+Consumers resolve versions with [semantic versioning](https://semver.org). Bump the
+major version whenever a change breaks callers—such as removing an output, changing
+behavior, or adding a required input. Prefer optional inputs with defaults when
+extending existing tasks.
 
 ### Declaring dependencies
 
-To depend on a module, add it to the `dependencies` object in your own `module.json`.
-The key is the name *you* use for the dependency in your imports. It does not need to
-match the dependency's own `name`.
+Add dependencies under `dependencies` in your `module.json`. Each key is the local
+name you use in your own imports; it does not have to match the dependency's `name`
+field.
 
 ```json
 {
-  "name": "wizard-tower",
+  "name": "data-pipeline",
   "license": "MIT",
   "dependencies": {
-    "spellbook": {
-      "git": "https://git.example.com/wizards/spellbook",
+    "csvkit": {
+      "git": "https://git.example.com/org/csvkit",
       "version": "^1.2.0"
     },
-    "csvkit": {
+    "cleaning": {
       "git": "https://git.example.com/org/tasks",
       "version": "~2.1.0",
-      "path": "csvkit"
+      "path": "cleaning"
     },
     "local_utils": {
       "path": "../utils"
@@ -120,109 +117,113 @@ match the dependency's own `name`.
 }
 ```
 
-Each Git dependency selects a version in exactly one of these ways:
+Every Git dependency selects a revision in one of four ways:
 
-* `version`: a semver requirement. `^1.2.0` accepts any compatible release
-  (`>=1.2.0, <2.0.0`), `~1.2.0` accepts patch releases (`>=1.2.0, <1.3.0`), and
-  `=1.2.0` accepts one version. Explicit ranges such as `">=1.0.0, <2.0.0"` also
-  work. The highest matching tag is selected.
-* `tag`: a specific tag, such as a pre-release.
-* `branch`: the current commit on a branch.
-* `commit`: a specific commit.
+* `version`: a semver requirement. `^1.2.0` matches compatible releases
+  (`>=1.2.0, <2.0.0`), `~1.2.0` matches patch releases (`>=1.2.0, <1.3.0`), and
+  `=1.2.0` matches one exact version. Explicit ranges like `">=1.0.0, <2.0.0"` also
+  work. Resolution picks the highest matching tag.
+* `tag`: an exact Git tag, such as a pre-release.
+* `branch`: the tip of a branch.
+* `commit`: a specific commit SHA.
 
-A `path` on a Git dependency selects a module in a subdirectory of the repository. A
-dependency with only a `path` points at a module on the local file system.
+Add `path` to a Git dependency to select a module in a subdirectory. A dependency with
+only `path` points to a local directory on disk.
 
 ### Importing a module
 
-Import a dependency with its name, unquoted. All three [import forms][imports] work
-with symbolic paths.
+Import a declared dependency using its unquoted name. All three [import
+forms][imports] accept symbolic paths.
 
 ```wdl
 version 1.4
 
-# Tasks and workflows from the entrypoint are reached as `spellbook.cast`.
-import spellbook
+# Access entrypoint tasks and workflows under a namespace (`csvkit.sort`).
+import csvkit
 
-# Every name from the entrypoint, with no namespace.
-import * from spellbook
+# Bring every name from the entrypoint directly into scope.
+import * from csvkit
 
-# Only the names you list.
-import { cast, Element } from spellbook
+# Bring only the listed names into scope.
+import { sort, join } from csvkit
 
-# A file other than the entrypoint, by its path within the module.
-import spellbook/utils/format
+# Import another file inside the module by path.
+import csvkit/stats/summary
 ```
 
-A path with no `/` resolves to the module's entrypoint. A longer path resolves to that
-file within the module, with `.wdl` appended. Each part of a symbolic path must be a
-valid WDL identifier; a hyphen in a file or directory name matches an underscore in
-the path, so `my_task` finds `my-task.wdl`.
+A bare module name resolves to the module's entrypoint. A path with `/` resolves to
+that file inside the module with `.wdl` appended. Each segment must be a valid WDL
+identifier; underscores match hyphens in file or directory names, so `clean_rows`
+matches `clean-rows.wdl`.
 
-Symbolic imports only resolve against dependencies declared in `module.json`. Within a
-module, refer to the module's own files with ordinary quoted imports.
+Symbolic imports resolve only against dependencies in `module.json`. Inside a module,
+import the module's own files with ordinary quoted paths.
 
 ### Curating the entrypoint
 
-The names in scope in the entrypoint are what `import spellbook` gives a consumer. An
-entrypoint can define tasks itself, or re-export tasks from other files in the module
-with the scope-merging import forms:
+Whatever is in scope in the entrypoint becomes the surface exposed by `import csvkit`.
+An entrypoint can define tasks and workflows directly or re-export them from other
+files with the scope-merging import forms:
 
 ```wdl
 version 1.4
 
-import * from "spells/fire.wdl"
-import * from "spells/ice.wdl"
-import { format_report } from "utils/format.wdl"
+import * from "ops/sort.wdl"
+import * from "ops/join.wdl"
+import { summarize } from "stats/summary.wdl"
 
 # ... any tasks, workflows, or structs defined here ...
 ```
 
-Tasks and workflows behind a namespaced import (`import "spells/fire.wdl"`) stay
-private to the entrypoint. Structs and enums are always copied into scope, so they
-are always part of the entrypoint's surface.
+Tasks and workflows imported behind a namespace (`import "ops/sort.wdl"`) stay private
+to the entrypoint. Structs and enums always enter scope, so they are always part of
+the entrypoint's surface.
 
-The entrypoint controls only what a plain `import spellbook` provides. Consumers can
-still import any other file in the module by its path.
+The entrypoint sets what a plain `import csvkit` exposes; consumers can still import
+any non-excluded file in the module by path.
 
 ### The lockfile
 
-When your engine resolves dependencies, it writes a `module-lock.json` file next to
-`module.json`. The lockfile records the full dependency tree, the exact commit each
-dependency resolved to, and a SHA-256 checksum of each dependency's content. Commit it
-to version control.
+When an engine resolves dependencies, it writes `module-lock.json` beside
+`module.json`. The lockfile records the dependency tree, the exact commit resolved for
+each Git dependency, and a SHA-256 checksum of its contents. Commit it to version
+control for reproducible runs.
 
-Before running a workflow, the engine checks each dependency against the lockfile. If
-a tag has moved or a cached copy has changed, the checksum no longer matches and the
-engine refuses to run. If `module.json` and the lockfile disagree, the engine
-regenerates the lockfile or reports an error.
+Because Git dependencies are pinned by commit rather than tag, moving a tag later does
+not change what a locked project runs. Before executing a workflow, the engine
+verifies each Git dependency against its recorded checksum; if a cached copy or
+fetched commit disagrees with the lockfile, the engine refuses to run. Local `path`
+dependencies are read directly from disk without a checksum. When `module.json` and
+`module-lock.json` disagree, the engine either updates the lockfile or reports an
+error.
 
-Applications that need reproducible runs should keep a lockfile. Libraries meant to be
-consumed by other modules may leave version resolution to their consumers and omit it.
+Applications that need reproducible runs should commit `module-lock.json`. Shared
+libraries meant to be consumed by other modules may omit it so consumers resolve
+versions together.
 
 ### Signing
 
-A module author can sign a module with an Ed25519 key, which produces a `module.sig`
-file at the module root. Engines verify signatures using *trust on first use*: the
-first time an engine resolves a signed module, it records the signer's public key in
-your lockfile. If a later version is signed with a different key, or is no longer
-signed, the engine stops and asks you to confirm the change before continuing.
+Authors can sign a module with an Ed25519 key, writing `module.sig` at the module
+root. Engines verify signatures using *trust on first use*: the first time an engine
+resolves a signed module, it saves the signer's public key in `module-lock.json`. If a
+later version uses a different key or drops its signature, the engine stops and asks
+you to confirm before continuing.
 
-If you rotate your signing key, announce the new key somewhere your users already
-trust, such as your README or release notes, so they can check it before accepting.
+When rotating a signing key, publish the new public key somewhere users already
+trust—such as your README or release notes—so they can verify the change.
 
 ### Private repositories
 
-Engines resolve Git dependencies with your existing Git configuration. If `git clone`
-works for a repository on your machine, module resolution works too, whether you use
-SSH keys, access tokens, or a platform credential manager.
+Engines fetch Git dependencies with your existing Git configuration. If `git clone`
+works on your machine—via SSH keys, access tokens, or a credential helper—module
+resolution works the same way.
 
 ### Engine support
 
-Engines provide the commands that create modules, add dependencies, generate the
-lockfile, and sign modules; the specification does not prescribe their names. For
-example, Sprocket provides experimental support through `sprocket dev module`. Check
-your engine's documentation for its module commands.
+Each engine provides its own commands for initializing modules, adding dependencies,
+locking versions, and signing; the specification does not dictate CLI command names.
+For example, Sprocket offers experimental support under `sprocket dev module`. Check
+your engine's documentation for available commands.
 
 [imports]: /docs/start/language/imports/
 [spec-modules]: https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md

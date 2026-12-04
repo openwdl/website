@@ -72,44 +72,43 @@ workflow run {
 
 **Requires WDL v1.4.**
 
-Before WDL v1.4, a document could contain at most one workflow. Starting in WDL v1.4, a
-document may contain any number of workflows, and workflows in the same document can
-call each other by name.
+A WDL v1.4 document can define any number of workflows, and workflows in the same
+document can call each other by name.
 
 ```wdl
 version 1.4
 
-workflow align {
+workflow clean {
   input {
-    File fastq
+    File raw_csv
   }
 
-  call bwa_mem { fastq }
+  call dedupe { csv = raw_csv }
 
   output {
-    File bam = bwa_mem.bam
+    File cleaned = dedupe.deduped
   }
 }
 
-workflow align_and_call {
+workflow clean_and_report {
   input {
-    File fastq
+    File raw_csv
   }
 
-  # `align` is defined in this document, so it is called by name.
-  call align { fastq }
-  call call_variants { bam = align.bam }
+  # `clean` is defined in this document, so it is called by name.
+  call clean { raw_csv }
+  call summarize { csv = clean.cleaned }
 
   output {
-    File vcf = call_variants.vcf
+    File report = summarize.report
   }
 }
 ```
 
-When the document you run offers more than one workflow, you tell your engine which
-one to run; for example, Sprocket uses `sprocket run main.wdl --target align_and_call`.
-The workflow you run is the _top-level_ workflow, and any workflow it calls is a
-_subworkflow_. A workflow cannot call itself, directly or through other workflows.
+When a document contains more than one workflow, tell your engine which one to run—for
+example, `sprocket run main.wdl --target clean_and_report`. The workflow you run is
+the _top-level_ workflow, and any workflow it invokes is a _subworkflow_. Workflows
+cannot call themselves, directly or indirectly.
 
 ### Non-sequentialism
 
