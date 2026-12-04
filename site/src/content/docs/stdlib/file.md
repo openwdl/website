@@ -219,7 +219,7 @@ Pair[Array[File], Array[Directory]] list(Directory, [Boolean, [Boolean, [String]
    `false`.
 3. **`Boolean`**: (Optional) Whether to include symbolic links. Defaults to `true`.
 4. **`String`**: (Optional) A glob pattern to filter files by basename, such as
-   `"*.fastq.gz"`.
+   `"*.csv"`.
 
 To provide an optional argument, all preceding arguments must also be provided.
 
@@ -231,11 +231,11 @@ To provide an optional argument, all preceding arguments must also be provided.
 **Example**
 
 ```wdl
-Array[File] fastqs = list(run_dir, true, true, "*.fastq.gz").left
-# `fastqs` contains every `.fastq.gz` file in `run_dir` and its subdirectories.
+Array[File] csvs = list(data_dir, true, true, "*.csv").left
+# `csvs` contains every `.csv` file in `data_dir` and its subdirectories.
 
-scatter (fastq in fastqs) {
-  call fastqc { fastq }
+scatter (csv in csvs) {
+  call profile { csv }
 }
 ```
 
@@ -609,13 +609,13 @@ rows can be read directly into a struct with typed members whose names match the
 header:
 
 ```wdl
-struct Sample {
+struct Customer {
   String name
-  Int read_count
-  Boolean paired
+  Int orders
+  Boolean active
 }
 
-Array[Sample] samples = read_tsv("samples.tsv", true)
+Array[Customer] customers = read_tsv("customers.tsv", true)
 ```
 
 ## `write_tsv`

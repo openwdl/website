@@ -163,7 +163,7 @@ it("presents WDL source as the homepage product object", () => {
   expect(primaryAction.className).toContain("Button_primary");
   expect(secondaryAction).toHaveAttribute(
     "href",
-    "https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md",
+    "https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md",
   );
   expect(secondaryAction.className).toContain("Button_secondary");
 

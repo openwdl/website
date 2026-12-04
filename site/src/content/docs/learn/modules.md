@@ -24,7 +24,7 @@ The most important bits to understand are:
 * A module's version is a Git tag. Publishing a version means tagging a commit; there
   is no registry and no upload step.
 * You declare dependencies in your own `module.json` and import them with unquoted,
-  symbolic paths such as `import samtools`.
+  symbolic paths such as `import csvkit`.
 * A `module-lock.json` lockfile records the exact commit and a content checksum for
   every dependency, so later runs use the same code.
 * Symbolic imports require `version 1.4`, but a module's files can use any `1.x`

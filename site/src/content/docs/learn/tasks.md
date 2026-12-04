@@ -117,25 +117,26 @@ workflow `input` and `output` sections.
 ```wdl
 version 1.4
 
-task count_reads {
+task count_rows {
   input {
-    File fastq
-    Int min_reads = 1000
+    File csv
+    Int min_rows = 100
 
     validation {
-      min_reads > 0: "min_reads must be positive, but it is ~{min_reads}",
+      min_rows > 0: "min_rows must be positive, but it is ~{min_rows}",
     }
   }
 
   command <<<
-    echo $(( $(wc -l < "~{fastq}") / 4 ))
+    # Count the data rows, not counting the header.
+    echo $(( $(wc -l < "~{csv}") - 1 ))
   >>>
 
   output {
-    Int reads = read_int(stdout())
+    Int rows = read_int(stdout())
 
     validation {
-      reads >= min_reads: "Expected at least ~{min_reads} reads, but found ~{reads}",
+      rows >= min_rows: "Expected at least ~{min_rows} rows, but found ~{rows}",
     }
   }
 }

@@ -1,7 +1,7 @@
 ---
 slug: announcing-wdl-1-4-0
 title: "Announcing WDL 1.4.0"
-date: 2026-11-28T12:00:00-06:00
+date: 2026-12-09T12:00:00-06:00
 authors: [clay-mcleod]
 genre: release
 standfirst: "WDL 1.4 introduces modules for sharing versioned WDL code, adds input and output validation, and continues to smooth out everyday workflow development."
@@ -11,7 +11,7 @@ specUrl: "https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md"
 legacyPath: "/wdl/bioinformatics/workflows/announcing-wdl-1-4-0/"
 ---
 
-When we released [WDL v1.3](/blog/announcing-wdl-1-3-0/) earlier this year, we said to expect one more minor release before we turned our attention to WDL 2.0. Today, we're happy to announce that release—[WDL v1.4](https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md).
+Earlier this year, we released [WDL v1.3](/blog/announcing-wdl-1-3-0/). Today, we're happy to announce its successor: [WDL v1.4](https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md).
 
 If v1.3 was about quality of life, v1.4 is about something the community has wanted for a long time: a real way to share WDL code. The centerpiece of this release is a **module system** that lets you depend on someone else's tasks by version, pin exactly what you ran, and verify who published it. It resolves [#226](https://github.com/openwdl/wdl/issues/226), a request for versioned imports that has been open since 2018. As with v1.3, existing documents keep working unchanged.
 
@@ -75,7 +75,7 @@ task cast {
 }
 ```
 
-To publish version 1.0.0, we push the module to a Git repository and tag a commit `v1.0.0`. That's it—there's no registry, no upload step, and no account to create. As with [Go modules](https://go.dev/doc/modules/managing-source), a module's version *is* its Git tag.
+To publish version 1.0.0, we push the module to a Git repository and tag a commit `v1.0.0`. That's it; there's no registry, no upload step, and no account to create. As with [Go modules](https://go.dev/doc/modules/managing-source), a module's version *is* its Git tag.
 
 Our fellow wizard declares the dependency in their own `module.json`. The key, `spellbook`, is whatever name *they* want to use for it. It doesn't need to match anything on our side, so there's no global namespace for anyone to squat on.
 
@@ -112,13 +112,13 @@ workflow spellcaster {
 }
 ```
 
-The `^1.0.0` requirement accepts any compatible 1.x release, so they pick up our fixes without picking up breaking changes. When their engine resolves the dependency, it writes a `module-lock.json` file that records the exact commit it chose and a checksum of its contents. If they commit the lockfile, every later run uses exactly the same spells. Moving our tag won't change what they run, because the lockfile pins the commit rather than the tag—and if someone tampers with a cached copy, the checksum won't match and the engine will refuse to run.
+The `^1.0.0` requirement accepts any compatible 1.x release, so they pick up our fixes without picking up breaking changes. When their engine resolves the dependency, it writes a `module-lock.json` file that records the exact commit it chose and a checksum of its contents. If they commit the lockfile, every later run uses exactly the same spells. Moving our tag won't change what they run, because the lockfile pins the commit rather than the tag; if someone tampers with a cached copy, the checksum won't match and the engine will refuse to run.
 
 Modules can also be signed. Engines follow *trust on first use*: the first time they see a signed module, they record the signer's key in the lockfile, and if a later version is signed by a different key (or suddenly isn't signed at all), they refuse to continue until you explicitly accept the change. Private repositories need no extra setup, because engines use your existing Git credentials.
 
 > **Compatibility note**
 >
-> Modules are independent of WDL version: the files inside a module can use any WDL 1.x version, subject to the usual import rules. Only the symbolic import syntax itself requires `version 1.4`, so a module written entirely in earlier versions can't import dependencies of its own—it can only be a leaf in a dependency tree.
+> Modules are independent of WDL version: the files inside a module can use any WDL 1.x version, subject to the usual import rules. Only the symbolic import syntax itself requires `version 1.4`, so a module written entirely in earlier versions can't import dependencies of its own; it can only be a leaf in a dependency tree.
 
 The new [Modules](/docs/start/language/modules/) page in the language guide walks through version selectors, multi-module repositories, and signing in more detail, and the [specification](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md) explains the reasoning behind each design decision.
 
@@ -391,38 +391,38 @@ $ sprocket run tsv.wdl --target read_spellbook spells_tsv=bad.tsv
 
 WDL v1.2 introduced the `Directory` type, but there wasn't much you could do with one inside WDL itself. For example, scattering over the files in a directory meant first running a task to call `find` and parse its output. People have been asking for something better since 2019 ([#319](https://github.com/openwdl/wdl/issues/319), [#474](https://github.com/openwdl/wdl/issues/474)).
 
-Thanks to [@markjschreiber](https://github.com/markjschreiber), WDL v1.4 adds a `list` function in [#800](https://github.com/openwdl/wdl/pull/800). It returns a `Pair` of the files and subdirectories in a directory, optionally recursing and filtering by a glob. And, as requested by [@a-frantz](https://github.com/a-frantz) in [#692](https://github.com/openwdl/wdl/issues/692), an `exists` function in [#780](https://github.com/openwdl/wdl/pull/780) checks whether a path exists—handy for tools that only write some files some of the time. Wizards don't sequence many genomes, so let's switch to a more down-to-earth example:
+Thanks to [@markjschreiber](https://github.com/markjschreiber), WDL v1.4 adds a `list` function in [#800](https://github.com/openwdl/wdl/pull/800). It returns a `Pair` of the files and subdirectories in a directory, optionally recursing and filtering by a glob. And, as requested by [@a-frantz](https://github.com/a-frantz) in [#692](https://github.com/openwdl/wdl/issues/692), an `exists` function in [#780](https://github.com/openwdl/wdl/pull/780) checks whether a path exists—handy for tools that only write some files some of the time. Most wizards still do their data science with a crystal ball, so let's switch to a more down-to-earth example—checking a directory of CSV exports:
 
 ```wdl
 version 1.4
 
-workflow qc_run {
+workflow check_exports {
   input {
-    Directory run_dir
+    Directory data_dir
   }
 
-  # Recursively list every `.fastq.gz` file, including symbolic links.
-  Array[File] fastqs = list(run_dir, true, true, "*.fastq.gz").left
+  # Recursively list every `.csv` file, including symbolic links.
+  Array[File] csvs = list(data_dir, true, true, "*.csv").left
 
-  scatter (fastq in fastqs) {
-    call check_fastq { fastq }
+  scatter (csv in csvs) {
+    call check_csv { csv }
   }
 
   output {
-    Array[Array[String]] warnings = check_fastq.warnings
+    Array[Array[String]] warnings = check_csv.warnings
   }
 }
 
-task check_fastq {
+task check_csv {
   input {
-    File fastq
+    File csv
   }
 
   command <<<
-    # A stand-in for a real QC tool, which only writes
-    # `warnings.txt` when it has something to say.
-    if [ ! -s "~{fastq}" ]; then
-      echo "~{basename(fastq)} is empty" > warnings.txt
+    # A stand-in for a real data-quality check, which only
+    # writes `warnings.txt` when it has something to say.
+    if [ "$(wc -l < "~{csv}")" -lt 2 ]; then
+      echo "~{basename(csv)} has no data rows" > warnings.txt
     fi
   >>>
 
@@ -438,7 +438,7 @@ task check_fastq {
 
 ### Preemptible Compute
 
-Cloud providers sell spare capacity at a steep discount, on the condition that they can take it back at any time. Cromwell users have long used a `preemptible` runtime attribute to take advantage of this, but it was never part of the specification. WDL v1.4 standardizes it in [#728](https://github.com/openwdl/wdl/pull/728) (and keeps it a hint in [#811](https://github.com/openwdl/wdl/pull/811)).
+Cloud providers sell spare capacity at a steep discount, on the condition that they can take it back at any time. Cromwell users have long used a `preemptible` runtime attribute to take advantage of this, but it was never part of the specification. WDL v1.4 standardizes it in [#728](https://github.com/openwdl/wdl/pull/728).
 
 Here's the prime-counting task from the v1.3 post, updated to try preemptible instances first:
 
@@ -490,9 +490,9 @@ As with v1.3, this release also includes clarifications that make WDL's behavior
 
 - **Workflow file paths**: A path in a workflow expression refers to the same file whether it's evaluated at the top level, inside a `scatter`, or on a different machine altogether ([#788](https://github.com/openwdl/wdl/pull/788)).
 
-- **Output colocation**: If a task writes `sample.bam` and `sample.bam.bai` to the same directory, they stay together when the engine moves them to storage, so tools that expect an index next to its data keep working ([#796](https://github.com/openwdl/wdl/pull/796)).
+- **Output colocation**: If a task writes a shapefile's `regions.shp`, `regions.shx`, and `regions.dbf` to the same directory, they stay together when the engine moves them to storage, so tools that expect companion files side by side keep working ([#796](https://github.com/openwdl/wdl/pull/796)).
 
-- **`read_tsv` return types**: The one-argument form of `read_tsv` returns `Array[Array[String]]`, and the two- and three-argument forms return `Array[Object]`. Because the return type can't depend on a runtime value, `read_tsv(file, false)` is now an error—drop the second argument instead ([#787](https://github.com/openwdl/wdl/pull/787)).
+- **`read_tsv` return types**: The one-argument form of `read_tsv` returns `Array[Array[String]]`, and the two- and three-argument forms return `Array[Object]`. Because the return type can't depend on a runtime value, `read_tsv(file, false)` is now an error; drop the second argument instead ([#787](https://github.com/openwdl/wdl/pull/787)).
 
 - **Coercions**: A conversion between types is valid only if the specification allows it, and engines must reject anything else ([#809](https://github.com/openwdl/wdl/pull/809)).
 
@@ -504,8 +504,6 @@ These join a handful of smaller fixes, such as precisely defined numeric literal
 
 ## Looking Forward
 
-That's the last planned minor release of WDL 1.x. Next, we turn our attention to [WDL 2.0](https://github.com/openwdl/wdl/blob/wdl-2.0/SPEC.md), where we can finally make the breaking changes that a minor release can't.
+Modules open a door that we're excited to walk through. With a standard way to version, lock, and sign WDL code, the community can start building shared libraries of well-tested tasks, instead of every team maintaining its own copy of the same data-cleaning task. If you publish a module, we'd love to hear about it.
 
-Modules also open a door that we're excited to walk through. With a standard way to version, lock, and sign WDL code, the community can start building shared libraries of well-tested tasks, instead of every lab maintaining its own copy of the same `samtools` wrapper. If you publish a module, we'd love to hear about it.
-
-If you want to try these features today, every example in this post runs on Sprocket's main branch—you can learn how to install Sprocket at [sprocket.bio](https://sprocket.bio/installation.html). To check how other execution engines are progressing on v1.4, see the conformance status at the top of the [README](https://github.com/openwdl/wdl/blob/wdl-1.4/README.md). If you have ideas, run into issues, or just want to follow along with development, join the [OpenWDL Slack](https://openwdl.slack.com) or open an issue on the [specification repository](https://github.com/openwdl/wdl).
+If you want to try these features today, every example in this post runs on Sprocket's main branch; you can learn how to install Sprocket at [sprocket.bio](https://sprocket.bio/installation.html). To check how other execution engines are progressing on v1.4, see the conformance status at the top of the [README](https://github.com/openwdl/wdl/blob/wdl-1.4/README.md). If you have ideas, run into issues, or just want to follow along with development, join the [OpenWDL Slack](https://openwdl.slack.com) or open an issue on the [specification repository](https://github.com/openwdl/wdl).

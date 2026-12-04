@@ -56,15 +56,15 @@ scope with no namespace:
 ```wdl
 version 1.4
 
-# Every task, workflow, struct, and enum from `qc.wdl`.
-import * from "qc.wdl"
+# Every task, workflow, struct, and enum from `cleaning.wdl`.
+import * from "cleaning.wdl"
 
-# Only `fastqc` and `multiqc`, with `multiqc` renamed to `summarize`.
-import { fastqc, multiqc as summarize } from "qc.wdl"
+# Only `dedupe` and `normalize`, with `normalize` renamed to `standardize`.
+import { dedupe, normalize as standardize } from "cleaning.wdl"
 
 workflow run {
-  call fastqc { }
-  call summarize { }
+  call dedupe { }
+  call standardize { }
 }
 ```
 
@@ -92,9 +92,9 @@ optionally a file within it:
 ```wdl
 version 1.4
 
-import samtools
-import { sort, index } from samtools
-import samtools/stats as samtools_stats
+import csvkit
+import { sort, join } from csvkit
+import csvkit/stats as csv_stats
 ```
 
 See [Modules](/docs/start/language/modules/) for how to declare dependencies, how
