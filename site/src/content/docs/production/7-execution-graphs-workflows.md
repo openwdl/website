@@ -140,7 +140,7 @@ workflow audit_references {
 }
 ```
 
-Sprocket 0.30.1 does not yet count the workflow's imported struct use when it checks
+Sprocket does not yet count the workflow's imported struct use when it checks
 whether an import namespace is used. The `#@ except: UnusedImport` directive suppresses
 that one incorrect diagnostic for the import immediately below it; the rule remains
 active everywhere else.
