@@ -208,7 +208,7 @@ Append one command that runs both Sprocket test cases:
 ```yaml
       - name: Test summarize_reference
         run: |
-          sprocket dev test wdl/tasks/summarize_reference.wdl \
+          sprocket test wdl/tasks/summarize_reference.wdl \
             --workspace . \
             --fixtures-dir "$PWD/tests/fixtures" \
             --clean-all
@@ -340,7 +340,7 @@ jobs:
           sprocket lint wdl
       - name: Test summarize_reference
         run: |
-          sprocket dev test wdl/tasks/summarize_reference.wdl \
+          sprocket test wdl/tasks/summarize_reference.wdl \
             --workspace . \
             --fixtures-dir "$PWD/tests/fixtures" \
             --clean-all

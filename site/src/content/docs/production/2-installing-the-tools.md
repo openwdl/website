@@ -249,7 +249,7 @@ you work through the tutorial. Later sections will use it to build and run conta
 helps you write, check, format, document, and run WDL. We'll use it throughout this
 tutorial.
 
-This course requires Sprocket `0.30.1` or later. Choose whether you want Homebrew to
+This course requires Sprocket `0.33.0` or later. Choose whether you want Homebrew to
 manage updates or whether you want to install the latest binary yourself:
 
 ::::::tabs{sync="platform"}
@@ -385,24 +385,24 @@ Check the installation:
 :::tab{label="macOS"}
 ```bash
 sprocket --version
-# sprocket 0.30.1 ... or later
+# sprocket 0.33.0 ... or later
 ```
 :::
 :::tab{label="Linux"}
 ```bash
 sprocket --version
-# sprocket 0.30.1 ... or later
+# sprocket 0.33.0 ... or later
 ```
 :::
 :::tab{label="Windows"}
 ```powershell
 sprocket.exe --version
-# sprocket 0.30.1 ... or later
+# sprocket 0.33.0 ... or later
 ```
 :::
 ::::
 
-The command should identify Sprocket `0.30.1` or later. If it reports an older version,
+The command should identify Sprocket `0.33.0` or later. If it reports an older version,
 update Sprocket or install the [latest Sprocket release].
 
 ## Install Visual Studio Code and the extension

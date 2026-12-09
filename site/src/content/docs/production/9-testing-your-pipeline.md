@@ -55,7 +55,7 @@ and independent of any network calls.
 
 ## How Sprocket tests work
 
-`sprocket dev test` runs WDL tasks and workflows as automated test cases. Each case
+`sprocket test` runs WDL tasks and workflows as automated test cases. Each case
 provides input values and describes what Sprocket should observe when the run finishes.
 Sprocket reports a failure when the run or its assertions do not match those expectations.
 
@@ -238,7 +238,7 @@ files into each task container:
 ::::tabs{sync="platform"}
 :::tab{label="macOS"}
 ```bash
-sprocket dev test wdl/tasks/summarize_reference.wdl \
+sprocket test wdl/tasks/summarize_reference.wdl \
   --workspace . \
   --fixtures-dir "$PWD/tests/fixtures" \
   --clean-all
@@ -251,7 +251,7 @@ sprocket dev test wdl/tasks/summarize_reference.wdl \
 :::
 :::tab{label="Linux"}
 ```bash
-sprocket dev test wdl/tasks/summarize_reference.wdl \
+sprocket test wdl/tasks/summarize_reference.wdl \
   --workspace . \
   --fixtures-dir "$PWD/tests/fixtures" \
   --clean-all
@@ -264,7 +264,7 @@ sprocket dev test wdl/tasks/summarize_reference.wdl \
 :::
 :::tab{label="Windows"}
 ```powershell
-sprocket.exe dev test wdl\tasks\summarize_reference.wdl `
+sprocket.exe test wdl\tasks\summarize_reference.wdl `
   --workspace . `
   --fixtures-dir (Join-Path $PWD "tests\fixtures") `
   --clean-all
@@ -294,7 +294,7 @@ Run only the valid case and retain its files:
 ::::tabs{sync="platform"}
 :::tab{label="macOS"}
 ```bash
-sprocket dev test wdl/tasks/summarize_reference.wdl \
+sprocket test wdl/tasks/summarize_reference.wdl \
   --workspace . \
   --fixtures-dir "$PWD/tests/fixtures" \
   --filter valid-fasta \
@@ -305,7 +305,7 @@ sprocket dev test wdl/tasks/summarize_reference.wdl \
 :::
 :::tab{label="Linux"}
 ```bash
-sprocket dev test wdl/tasks/summarize_reference.wdl \
+sprocket test wdl/tasks/summarize_reference.wdl \
   --workspace . \
   --fixtures-dir "$PWD/tests/fixtures" \
   --filter valid-fasta \
@@ -316,7 +316,7 @@ sprocket dev test wdl/tasks/summarize_reference.wdl \
 :::
 :::tab{label="Windows"}
 ```powershell
-sprocket.exe dev test wdl\tasks\summarize_reference.wdl `
+sprocket.exe test wdl\tasks\summarize_reference.wdl `
   --workspace . `
   --fixtures-dir (Join-Path $PWD "tests\fixtures") `
   --filter valid-fasta `

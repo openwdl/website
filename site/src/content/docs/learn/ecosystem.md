@@ -37,7 +37,7 @@ The following list contains the known execution engines listed alphabetically.
 | [Cromwell][cromwell] | Binary | v1.0 | ✓ | ✓ | ✓ | ✓ | — | ✓ |
 | [dxCompiler][dxcompiler] | Binary | v1.1 | — | — | — | ✓ (DNAnexus) | ✓ (DNAnexus) | — |
 | [miniwdl][miniwdl-engine] | Binary | v1.2 | ✓ | ✓ ([plugin][miniwdl-slurm]) | ✓ ([plugin][miniwdl-lsf]) | ✓ ([plugin][miniwdl-aws]) | — | — |
-| [Sprocket][sprocket] | Binary | v1.3 | ✓ | ✓ | ✓ | ✓ (TES) | ✓ (TES) | ✓ (TES) |
+| [Sprocket][sprocket] | Binary | v1.4 | ✓ | ✓ | ✓ | ✓ (TES) | ✓ (TES) | ✓ (TES) |
 | [Terra][terra] | Hosted | v1.0 | — | — | — | — | — | ✓ |
 | [Toil][toil] | Binary | v1.1 | ✓ | ✓ | ✓ | ✓ | — | ✓ |
 
