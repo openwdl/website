@@ -163,7 +163,7 @@ it("presents WDL source as the homepage product object", () => {
   expect(primaryAction.className).toContain("Button_primary");
   expect(secondaryAction).toHaveAttribute(
     "href",
-    "https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md",
+    "https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md",
   );
   expect(secondaryAction.className).toContain("Button_secondary");
 
@@ -273,21 +273,30 @@ it("uses sourced milestones and base-aware next steps", () => {
     ["2021", "WDL 1.1 adds standard runtime attributes, JSON I/O, and struct literals."],
     ["2024", "WDL 1.2 adds directories, multi-line strings, requirements, and hints."],
     ["2026", "WDL 1.3 adds enums, else-if branches, and dynamic retry resources."],
+    ["2026", "WDL 1.4 adds modules, validation blocks, and directory functions."],
   ];
-  for (const [year, description] of milestones) {
-    expect(within(timeline).getByText(year)).toBeInTheDocument();
-    expect(within(timeline).getByText(description)).toBeInTheDocument();
-  }
+  const items = within(timeline).getAllByRole("listitem");
+  expect(items).toHaveLength(milestones.length);
+  milestones.forEach(([year, description], index) => {
+    expect(within(items[index]).getByText(year)).toBeInTheDocument();
+    expect(within(items[index]).getByText(description)).toBeInTheDocument();
+  });
   const today = screen.getByRole("heading", { level: 2, name: "WDL today" })
     .closest("section");
   expect(today).not.toBeNull();
   expect(within(today as HTMLElement).getAllByRole("link").map(
     (link) => link.textContent,
   )).toEqual([
-    "WDL 1.3.0",
+    "WDL 1.4.0",
     "Start learning WDL",
     "Explore the WDL ecosystem",
   ]);
+  expect(within(today as HTMLElement).getByRole("link", {
+    name: "WDL 1.4.0",
+  })).toHaveAttribute(
+    "href",
+    "https://github.com/openwdl/wdl/releases/tag/v1.4.0",
+  );
   expect(within(today as HTMLElement).getByRole("link", {
     name: "Explore the WDL ecosystem",
   }).className).toContain("Button_secondary");

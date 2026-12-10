@@ -5,7 +5,6 @@ date: 2026-01-10T12:00:00-06:00
 authors: [clay-mcleod]
 genre: release
 standfirst: "WDL 1.3 improves language ergonomics, type safety, retry behavior, and cross-engine consistency."
-featured: true
 version: 1.3.0
 specUrl: "https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md"
 legacyPath: "/wdl/bioinformatics/workflows/announcing-wdl-1-3-0/"

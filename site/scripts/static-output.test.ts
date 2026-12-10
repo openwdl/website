@@ -169,9 +169,9 @@ it("prerenders the blog index and featured article", async () => {
   expect(index).toContain('data-page-id="blog:index"');
   expect(index).toContain("The OpenWDL blog");
 
-  const article = await readBuiltRoute(dist, "/blog/announcing-wdl-1-3-0/");
-  expect(article).toContain('data-page-id="blog:announcing-wdl-1-3-0"');
-  expect(article).toContain("Announcing WDL 1.3.0");
+  const article = await readBuiltRoute(dist, "/blog/announcing-wdl-1-4-0/");
+  expect(article).toContain('data-page-id="blog:announcing-wdl-1-4-0"');
+  expect(article).toContain("Announcing WDL 1.4.0");
   expect(article).toContain(`${base}blog/`);
 });
 

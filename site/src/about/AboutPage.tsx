@@ -50,6 +50,10 @@ const milestones = [
     "2026",
     "WDL 1.3 adds enums, else-if branches, and dynamic retry resources.",
   ],
+  [
+    "2026",
+    "WDL 1.4 adds modules, validation blocks, and directory functions.",
+  ],
 ] as const;
 
 /** OpenWDL home page: why WDL exists and how it became an open standard. */
@@ -152,7 +156,7 @@ export function AboutPage() {
           </div>
           <ol className={styles.timeline} aria-label="WDL history">
             {milestones.map(([year, description]) => (
-              <li key={year}>
+              <li key={`${year}-${description}`}>
                 <time dateTime={year}>{year}</time>
                 <p>{description}</p>
               </li>
@@ -167,8 +171,8 @@ export function AboutPage() {
             WDL is a community-governed language with a formal specification,
             conformance-tested execution engines, and an ecosystem spanning
             local, HPC, and cloud execution.{" "}
-            <a href="https://github.com/openwdl/wdl/releases/tag/v1.3.0">
-              WDL 1.3.0
+            <a href="https://github.com/openwdl/wdl/releases/tag/v1.4.0">
+              WDL 1.4.0
             </a>{" "}
             is the latest stable specification release.
           </p>

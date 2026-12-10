@@ -138,7 +138,7 @@ export function HomeHero() {
           </Button>
           <Button
             as="a"
-            href="https://github.com/openwdl/wdl/blob/wdl-1.3/SPEC.md"
+            href="https://github.com/openwdl/wdl/blob/wdl-1.4/SPEC.md"
             variant="secondary"
             leadingIcon={<FiExternalLink />}
           >
