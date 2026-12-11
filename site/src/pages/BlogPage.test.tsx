@@ -25,7 +25,7 @@ describe("BlogPage", () => {
 
     const register = screen.getByRole("list", { name: "All posts" });
     const entryHeadings = within(register).getAllByRole("heading", { level: 3 });
-    expect(entryHeadings).toHaveLength(11);
+    expect(entryHeadings).toHaveLength(15);
     // The register is the complete record, so the promoted post appears here
     // too — not only in the featured card above it.
     expect(entryHeadings.map((h) => h.textContent)).toContain("Announcing WDL 1.4.0");
@@ -34,8 +34,8 @@ describe("BlogPage", () => {
   it("renders the featured entry and the complete register", () => {
     renderPage();
 
-    expect(screen.getAllByRole("article")).toHaveLength(12);
-    expect(screen.getByRole("list", { name: "All posts" }).children).toHaveLength(11);
+    expect(screen.getAllByRole("article")).toHaveLength(16);
+    expect(screen.getByRole("list", { name: "All posts" }).children).toHaveLength(15);
     expect(screen.getAllByText("Clay McLeod").length).toBeGreaterThan(1);
     expect(screen.getByRole("link", { name: "Read the post" }))
       .toHaveAttribute("href", "/blog/announcing-wdl-1-4-0/");

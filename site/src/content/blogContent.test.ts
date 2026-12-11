@@ -8,8 +8,8 @@ import {
 import { BLOG_ROUTE_DATA } from "../generated/blog-routes.generated";
 
 describe("blog content collection", () => {
-  it("loads exactly eleven posts", () => {
-    expect(getPosts()).toHaveLength(11);
+  it("loads exactly fifteen posts", () => {
+    expect(getPosts()).toHaveLength(15);
   });
 
   it("orders WDL 1.4.0 first", () => {

@@ -7,6 +7,30 @@ export const BLOG_ROUTE_DATA = [
     "legacyPath": "/wdl/bioinformatics/workflows/announcing-wdl-1-4-0/"
   },
   {
+    "slug": "announcing-wdl-1-3-1",
+    "title": "Announcing WDL 1.3.1",
+    "standfirst": "WDL 1.3.1 defines file system behavior in workflows, numeric literal forms, and `String` coercions, and corrects `read_tsv` and several examples.",
+    "legacyPath": "/wdl/bioinformatics/workflows/announcing-wdl-1-3-1/"
+  },
+  {
+    "slug": "announcing-wdl-1-2-2",
+    "title": "Announcing WDL 1.2.2",
+    "standfirst": "WDL 1.2.2 defines file system behavior in workflows, numeric literal forms, and `String` coercions, and corrects `read_tsv` and several examples.",
+    "legacyPath": "/wdl/bioinformatics/workflows/announcing-wdl-1-2-2/"
+  },
+  {
+    "slug": "announcing-wdl-1-1-4",
+    "title": "Announcing WDL 1.1.4",
+    "standfirst": "WDL 1.1.4 defines file system behavior in workflows, numeric literal forms, and `String` coercions, and makes the coercion rules exhaustive.",
+    "legacyPath": "/wdl/bioinformatics/workflows/announcing-wdl-1-1-4/"
+  },
+  {
+    "slug": "announcing-wdl-1-0-1",
+    "title": "Announcing WDL 1.0.1",
+    "standfirst": "WDL 1.0.1 is the first patch release to WDL 1.0, clarifying defaulted inputs and the remainder operator and correcting a struct example.",
+    "legacyPath": "/wdl/bioinformatics/workflows/announcing-wdl-1-0-1/"
+  },
+  {
     "slug": "announcing-wdl-1-2-1",
     "title": "Announcing WDL 1.2.1",
     "standfirst": "WDL 1.2.1 stabilizes the 1.2 line with clearer path behavior and corrected compliance tests.",
