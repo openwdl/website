@@ -34,6 +34,7 @@ The following list contains the known execution engines listed alphabetically.
 | Engine | Type | Version | Local | Slurm | IBM LSF | Amazon AWS | Microsoft Azure | Google Cloud |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | [AWS HealthOmics][aws-healthomics] | Hosted | v1.1 | — | — | — | ✓ | — | — |
+| [BioLab.run][biolab-run] | Hosted | v1.0 | — | — | — | — | — | ✓ |
 | [Cromwell][cromwell] | Binary | v1.0 | ✓ | ✓ | ✓ | ✓ | — | ✓ |
 | [dxCompiler][dxcompiler] | Binary | v1.1 | — | — | — | ✓ (DNAnexus) | ✓ (DNAnexus) | — |
 | [miniwdl][miniwdl-engine] | Binary | v1.2 | ✓ | ✓ ([plugin][miniwdl-slurm]) | ✓ ([plugin][miniwdl-lsf]) | ✓ ([plugin][miniwdl-aws]) | — | — |
@@ -102,6 +103,7 @@ The following is an incomplete list of large WDL workflow repositories sorted by
 | [WILDS WDL Library] — _Fred Hutch Cancer Center_ | A centralized collection of reusable WDL modules and pipelines for bioinformatics research, featuring tested components for tools like STAR, BWA, GATK, and more. See [documentation](https://getwilds.org/wilds-wdl-library/) for guides and usage examples. |
 
 [aws-healthomics]: https://docs.aws.amazon.com/omics/latest/dev/what-is-healthomics.html
+[biolab-run]: https://biolab.run/workflows/wdl-on-google-cloud
 [cromwell]: https://github.com/broadinstitute/cromwell
 [dxcompiler]: https://github.com/dnanexus/dxCompiler
 [miniwdl-engine]: https://github.com/chanzuckerberg/miniwdl
